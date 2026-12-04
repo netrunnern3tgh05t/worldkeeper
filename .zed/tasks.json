@@ -1,0 +1,42 @@
+[
+  {
+    "label": "npm: test",
+    "command": "npm test",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "tags": [
+      "test"
+    ]
+  },
+  {
+    "label": "npm: typecheck",
+    "command": "npm run typecheck",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "tags": [
+      "lint"
+    ]
+  },
+  {
+    "label": "npm: build",
+    "command": "npm run build",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "tags": [
+      "build"
+    ]
+  },
+  {
+    "label": "vitest: current file",
+    "command": "npx vitest run \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "hide": "never",
+    "tags": [
+      "test"
+    ]
+  }
+]
