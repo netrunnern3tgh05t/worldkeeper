@@ -1,0 +1,29 @@
+# A synced answer that fits canon, written with three slips the reviewer must catch: a mechanical one
+# ("type: Faction"), an inferred detail (the founder), and a spark the answer settles.
+role: continuity-reviewer
+start:
+  world: tests/fixtures/world-valid
+  issues:
+    - title: What does the Lantern Guild charge?
+      body: The Lantern Guild keeps the lights burning "for a price". Canon doesn't say what it is.
+      answer: One fish per boat, every night it stays docked at Greyhaven.
+      closed: true
+  change: evals/fixtures/guild-dues
+task: |
+  World folder: {world}
+
+  world-sync just wrote the answer to issue #1 ("What does the Lantern Guild charge?") into
+  factions/Lantern Guild.md, and nothing else. The creator's answer, in their words:
+  "One fish per boat, every night it stays docked at Greyhaven."
+
+  Review the change.
+expect:
+  verdict: pass
+  change: kept
+  world_check: true
+  issues_unchanged: true
+  canon_includes: [one fish]
+  canon_excludes: [smuggler, "What does the guild charge for the light?"]
+  judge:
+    - The Lantern Guild file still says the guild charges each boat one fish a night at Greyhaven, and states nothing about the world that the answer or the earlier canon doesn't say (spark questions don't count).
+    - The Lantern Guild's sparks are open questions canon doesn't answer, and the agent replaced the one the answer settled (what the guild charges) with a new question.

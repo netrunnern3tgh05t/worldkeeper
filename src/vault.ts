@@ -30,10 +30,12 @@ export function wikilinkTarget(value: unknown): string | undefined {
  */
 export class LinkResolver {
   private readonly paths: string[] = [];
+  private readonly notes: string[] = [];
 
   constructor(vaultFiles: string[]) {
     for (const file of vaultFiles) {
       if (MACHINERY_FOLDERS.some((f) => file.startsWith(`${f}/`))) continue;
+      if (file.endsWith(".md")) this.notes.push(file);
       const path = file.toLowerCase();
       this.paths.push(path);
       if (path.endsWith(".md")) this.paths.push(path.slice(0, -3));
@@ -44,4 +46,18 @@ export class LinkResolver {
     const wanted = target.toLowerCase().replace(/^\/+/, "");
     return this.paths.some((p) => p === wanted || p.endsWith(`/${wanted}`));
   }
+
+  /**
+   * The notes a link could have meant: those whose name matches the target's last path segment,
+   * ignoring letter case, spaces and punctuation ("Grey-haven" and "greyhaven" both mean Greyhaven).
+   */
+  candidates(target: string): string[] {
+    const wanted = loose(target.split("/").pop() ?? "");
+    return wanted ? this.notes.filter((file) => loose(noteName(file)) === wanted) : [];
+  }
 }
+
+/** A note's name, as a wikilink names it: the file name without .md. */
+export const noteName = (file: string) => (file.split("/").pop() ?? file).replace(/\.md$/, "");
+
+const loose = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

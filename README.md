@@ -13,9 +13,10 @@ The package provides these commands:
 - `world-publish <world-dir> [repo]` puts the world on GitHub as a private repo, with Git LFS and the ticket labels.
 - `world-preflight [world-dir] [--json]` checks that the world's tickets can live on GitHub, and says how to fix it if not.
 - `world-agents [world-dir]` rewrites the world's `AGENTS.md`: the rules for agents that make content from it.
+- `world-conflict <world-dir> <conflict.yaml>` raises a continuity conflict on GitHub: see [docs/github.md](docs/github.md).
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 
-The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, and `world-check` validates one.
+The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, and `world-check` validates one. Agent roles (in `agents/`) are plain markdown that skills run as subagents: so far, the `continuity-reviewer`, which reviews every write to canon before it is committed.
 - `world-check [world-dir] [--json]` validates a world repo, with readable or machine-readable output.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:

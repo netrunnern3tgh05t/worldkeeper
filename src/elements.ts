@@ -5,10 +5,10 @@ import { readFrontmatter } from "./frontmatter.js";
 import { checkMarkers } from "./markers.js";
 import { checkPerspective } from "./perspective.js";
 import type { Problem } from "./problems.js";
+import { isBlank } from "./values.js";
 import { type TypeDef, elementFields } from "./schema.js";
-import { LinkResolver, listFiles } from "./vault.js";
+import { LinkResolver, listFiles, noteName } from "./vault.js";
 
-const isEmpty = (v: unknown) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
 
 function checkElement(file: string, markdown: string, type: TypeDef, links: LinkResolver): Problem[] {
   const result = readFrontmatter(markdown);
@@ -17,14 +17,14 @@ function checkElement(file: string, markdown: string, type: TypeDef, links: Link
   }
   const { fields } = result;
   const problems: Problem[] = [];
-  const problem = (code: Problem["code"], field: string, message: string) =>
-    problems.push({ code, file, field, message: `${file}: ${message}` });
+  const problem = (code: Problem["code"], field: string, message: string, extra: Partial<Problem> = {}) =>
+    problems.push({ code, file, field, message: `${file}: ${message}`, ...extra });
 
   const wellShaped = new Set<string>();
   for (const field of elementFields(type)) {
     const value = fields[field.key];
     const kind = FIELD_KINDS[field.kind];
-    if (isEmpty(value)) {
+    if (isBlank(value)) {
       if (field.required) problem("element-missing-field", field.key, `missing "${field.key}": ${field.description}`);
     } else if (!kind.accepts(value, field)) {
       const quote = containsUnquotedWikilink(value) ? " Wikilinks must be quoted in YAML." : "";
@@ -32,9 +32,10 @@ function checkElement(file: string, markdown: string, type: TypeDef, links: Link
     } else {
       wellShaped.add(field.key);
       for (const target of kind.links(value)) {
-        if (!links.resolves(target)) {
-          problem("element-unresolved-link", field.key, `"${field.key}" links to [[${target}]], which doesn't exist.`);
-        }
+        if (links.resolves(target)) continue;
+        const candidates = links.candidates(target);
+        const guess = candidates.length ? ` Did you mean ${candidates.map((c) => `[[${noteName(c)}]]`).join(" or ")}?` : "";
+        problem("element-unresolved-link", field.key, `"${field.key}" links to [[${target}]], which doesn't exist.${guess}`, candidates.length > 1 ? { candidates } : {});
       }
     }
   }

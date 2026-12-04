@@ -3,7 +3,7 @@
  * Needs gh logged in with the delete_repo scope, and Git LFS. Run with: npm run test:github
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { copyFixture, fixture, run, tempDir } from "./helpers.js";
@@ -99,6 +99,83 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     expect(issues).toEqual([
       { title: "What makes this world worth exploring?", labels: [expect.objectContaining({ name: "gap" })] },
     ]);
+  }, 60_000);
+
+  it("world-conflict opens a continuity issue assigned to the creator, quoting canon", () => {
+    mkdirSync(join(world, "places"), { recursive: true });
+    writeFileSync(join(world, "places", "Greyhaven.md"), "---\nname: Greyhaven\n---\n\nThe only harbour that ships can find by night.\n");
+    git(world, "add", "places/Greyhaven.md");
+    git(world, "commit", "-q", "-m", "Add Greyhaven");
+    const input = join(tempDir(), "conflict.yaml");
+    writeFileSync(
+      input,
+      JSON.stringify({
+        title: "Greyhaven: harbour or beach?",
+        change: "A hand edit says Greyhaven has no harbour.",
+        conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour that ships can find by night." }],
+        fixes: ["Keep the harbour.", "Drop the harbour."],
+      }),
+    );
+    const result = run("world-conflict", [world, input, "--json"]);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    const { number, reopened } = JSON.parse(result.stdout);
+    expect(reopened).toBe(false);
+
+    const issue = JSON.parse(gh("issue", "view", String(number), "--repo", repo, "--json", "state,labels,assignees,body"));
+    expect(issue.state).toBe("OPEN");
+    expect(issue.labels.map((l: { name: string }) => l.name)).toEqual(["continuity"]);
+    expect(issue.assignees.map((a: { login: string }) => a.login)).toEqual([owner]);
+    expect(issue.body).toContain("The only harbour that ships can find by night.");
+    expect(issue.body).toContain("places/Greyhaven.md");
+    expect(issue.body).toMatch(/1\. Keep the harbour\.\n2\. Drop the harbour\./);
+  }, 60_000);
+
+  it("world-conflict reopens an answered issue, labels and assigns it, and comments", () => {
+    const url = gh("issue", "create", "--repo", repo, "--title", "Who rules Greyhaven?", "--label", "gap", "--body", "A question.");
+    const number = url.split("/").pop()!;
+    gh("issue", "close", number, "--repo", repo, "--comment", "Nobody: it has no harbour.");
+    const input = join(tempDir(), "conflict.yaml");
+    writeFileSync(
+      input,
+      JSON.stringify({
+        issue: Number(number),
+        change: "The answer says Greyhaven has no harbour.",
+        conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour" }],
+        fixes: ["Keep the harbour.", "Drop the harbour.", "Both: the harbour silted up."],
+      }),
+    );
+    const result = run("world-conflict", [world, input, "--json"]);
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual({ ok: true, number: Number(number), url, reopened: true });
+
+    const issue = JSON.parse(gh("issue", "view", number, "--repo", repo, "--json", "state,labels,assignees,comments"));
+    expect(issue.state).toBe("OPEN");
+    expect(issue.labels.map((l: { name: string }) => l.name).sort()).toEqual(["continuity", "gap"]);
+    expect(issue.assignees.map((a: { login: string }) => a.login)).toEqual([owner]);
+    expect(issue.comments.at(-1).body).toContain("The only harbour");
+    expect(issue.comments.at(-1).body).toContain("3. Both: the harbour silted up.");
+  }, 60_000);
+
+  it("world-conflict quotes another answer by its issue, and refuses a quote that answer doesn't hold", () => {
+    const url = gh("issue", "create", "--repo", repo, "--title", "Are Greyhaven's lights ever out?", "--label", "gap", "--body", "A question.");
+    const answer = Number(url.split("/").pop());
+    gh("issue", "comment", String(answer), "--repo", repo, "--body", "Greyhaven's lights never go out.");
+    const conflict = (quote: string) => {
+      const input = join(tempDir(), "conflict.yaml");
+      writeFileSync(input, JSON.stringify({
+        title: "Dark harbour or eternal lights?",
+        change: "One answer says the harbour went dark.",
+        conflicts: [{ issue: answer, quote }],
+        fixes: ["Keep the lights.", "Keep the dark."],
+      }));
+      return run("world-conflict", [world, input, "--json"]);
+    };
+    expect(JSON.parse(conflict("The lights flicker.").stdout).problems.map((p: { code: string }) => p.code)).toEqual(["conflict-quote-not-found"]);
+    const raised = conflict("Greyhaven's lights never go out.");
+    expect(raised.stderr).toBe("");
+    const { number } = JSON.parse(raised.stdout);
+    expect(gh("issue", "view", String(number), "--repo", repo, "--json", "body", "--jq", ".body")).toContain(`The answer in #${answer}`);
   }, 60_000);
 
   it("world-preflight says when it can't read a repo's labels, rather than calling them missing", () => {

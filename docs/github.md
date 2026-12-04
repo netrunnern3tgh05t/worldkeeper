@@ -34,6 +34,29 @@ With `--json`, stdout holds one object: `{ "ok": boolean, "repo"?: "owner/name",
 | `labels-missing` | The repo lacks one or more world labels. |
 | `labels-unreadable` | The repo's labels can't be listed: it may not exist, or you can't open it. |
 
+## world-conflict
+
+```sh
+world-conflict [world-dir] <conflict.yaml> [--json]
+```
+
+Raises a continuity conflict, as the continuity reviewer finds it, assigned to the gh user (the creator) and labelled `continuity`. With `issue`, it reopens that issue, labels and assigns it, and comments; with `title` instead, it opens a new issue.
+
+```yaml
+issue: 12                  # or title: "..." for a change that answered no issue
+change: What the change said, and where it came from.
+conflicts:                 # at least one
+  - file: places/Greyhaven.md          # canon
+    quote: The only harbour that ships can find by night.
+  - issue: 9                           # or another answer in the same change
+    quote: Greyhaven's lights never go out.
+fixes:                     # 2 or 3
+  - Keep the harbour.
+  - Drop the harbour.
+```
+
+Every quote must be in its source word for word (line breaks, spacing and `>` callout markers aside): a file inside the world, or an issue's body and comments. In a git world, a file quote must be in the committed file: canon is what's committed, and the change under review isn't. On a reopened issue, the comment is posted first, so the issue is never reopened without its explanation. Otherwise nothing is posted, and it exits 1 with `problems`: `conflict-invalid-file`, `conflict-missing-change`, `conflict-missing-issue-or-title`, `conflict-no-quotes`, `conflict-file-missing`, `conflict-quote-not-found`, `conflict-fixes-count`. Exit 2: a usage error, no GitHub remote, or GitHub refused. With `--json`, success prints `{ "ok": true, "number", "url", "reopened" }`.
+
 ## Labels
 
 The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/github.ts`, and `world-publish` creates them in existing worlds when run again.

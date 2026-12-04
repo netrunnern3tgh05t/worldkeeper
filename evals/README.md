@@ -1,9 +1,10 @@
 # Skill evals
 
-An eval runs a skill end to end, the way a creator would use it, and checks the world it leaves behind through the tool's own commands.
+An eval runs a skill or an agent role end to end, the way it is really used, and checks the world it leaves behind through the tool's own commands.
 
 ```sh
-npm run eval -- evals/concepts/fog-treaty.yaml evals/concepts/glass-desert.yaml
+npm run eval -- evals/concepts/fog-treaty.yaml evals/concepts/glass-desert.yaml      # world-new
+npm run eval -- evals/concepts/review-conflict.yaml evals/concepts/review-clean.yaml # continuity-reviewer
 ```
 
 For each concept file, the harness:
@@ -34,4 +35,18 @@ expect:                   # every key is optional
     - Every statement about the world comes from the creator.
 ```
 
-The keys and their checks are in `src/eval/assertions.ts`: a later skill adds its keys there. Skills that start from an existing world, or run in a chain, will add a starting-world key when they need one.
+An agent role runs instead of a skill when the concept has `role` (a file in `agents/`) and `task` (what its caller would say; `{world}` stands for the world's folder) in place of `skill` and `creator`. It starts in the world's folder and may also use `git status`, `diff`, `show`, `log`, `restore` and `clean`, through a guarded git: it refuses flags that reach outside the repo (`-C`, `-c`, `--output`, `--no-index`...), runs with external diff tools and pagers off, and stops working if `.git/config` changes, since git would run whatever that file names.
+
+`start` begins from an existing world rather than an empty folder:
+
+```yaml
+start:
+  world: tests/fixtures/world-valid   # copied and published to the sandbox
+  issues:                             # opened in order, as #1, #2...
+    - { title: "...", body: "...", answer: "the creator's comment", closed: true }
+  change: evals/fixtures/harbour-dark # copied over the world and left uncommitted
+```
+
+With `start`, a run also fails if the agent commits. Role keys: `verdict` (the report's last line, `Verdict: pass|conflict|blocked`), `world_check`, `change: kept|reverted` (kept: every file of the starting change is still changed), `canon_includes` / `canon_excludes` (texts some element must or no element may contain), `issues_unchanged`, `continuity_issue: {number, cites: [every file the comment must cite]}`.
+
+The keys and their checks are in `src/eval/assertions.ts`: a later skill adds its keys there.

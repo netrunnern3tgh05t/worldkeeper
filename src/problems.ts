@@ -32,11 +32,15 @@ export interface Problem {
   line?: number;
   /** Human-readable explanation. */
   message: string;
+  /** For a link that doesn't resolve: the files it could have meant, when there is more than one. */
+  candidates?: string[];
 }
 
 export interface Report {
   ok: boolean;
   problems: Problem[];
+  /** With --fix: the repairs made before checking. */
+  fixed?: Problem[];
 }
 
 /** One readable line per problem, as the CLIs print them. */

@@ -12,7 +12,8 @@
     "world-preflight": "dist/cli/world-preflight.js",
     "world-publish": "dist/cli/world-publish.js",
     "world-agents": "dist/cli/world-agents.js",
-    "world-motivators": "dist/cli/world-motivators.js"
+    "world-motivators": "dist/cli/world-motivators.js",
+    "world-conflict": "dist/cli/world-conflict.js"
   },
   "files": [
     "dist"

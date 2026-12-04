@@ -3,7 +3,7 @@
 `world-check` validates a world repo. Agents, the continuity reviewer and the tests all use it as the one definition of "valid".
 
 ```sh
-world-check [world-dir] [--json]
+world-check [world-dir] [--fix] [--json]
 ```
 
 The package isn't on npm yet. Until it is, see the README for running it from a clone.
@@ -42,6 +42,8 @@ With `--json`, stdout holds exactly one JSON object:
 - `problems[].field`: the field at fault, present only when the problem is about one field.
 - `problems[].line`: the 1-based line in `file`, present only when the problem is at one line.
 - `problems[].message`: a human-readable explanation. Its wording may change between releases.
+- `problems[].candidates`: for `element-unresolved-link` only, when more than one file could be the one meant: their paths. With exactly one, the message names it and `--fix` repoints the link.
+- `fixed`: present only with `--fix`: the repairs made before checking, in the same shape as `problems`.
 
 New codes and new optional keys may be added in later releases. Consumers should ignore what they don't recognise.
 
@@ -61,7 +63,6 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `element-wrong-type` | `type` doesn't match the folder the element is in. |
 | `element-unknown-subtype` | `subtype` isn't one of the type's subtypes. |
 | `element-unresolved-link` | `parent` or a `related` link points at a file that doesn't exist. `field` names which. |
-
 | `secret-malformed` | A secret callout can't be read, is empty, or `[!secret]` appears outside a callout header. `line` gives the line. |
 | `secret-missing-audience` | A secret callout has no `audience:`. |
 | `secret-unknown-audience` | A secret's audience isn't `gm`, `players` or `reader-after-<point>`. |
@@ -76,6 +77,19 @@ Without `--json`, stdout holds a readable summary of the same problems.
 Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
 
 The rules are described in [reference/canon.md](../reference/canon.md).
+
+## Autofix (`--fix`)
+
+`--fix` first repairs element frontmatter where exactly one repair is possible, then checks as usual. The repairs:
+
+- Quote an unquoted wikilink (`parent: [[Greyhaven]]`).
+- Link a bare element name (`parent: Greyhaven`, `lantern guild`) to the one element it names.
+- Wrap a single `related` link in a list.
+- Fix the letter case of `type`, `subtype` and choice fields (`Place`, `Partial`).
+- Fill a missing `name` from the file name, and a missing `type` from the folder.
+- Repoint a link that doesn't resolve at its only near match, ignoring letter case, spaces, punctuation and folders (`[[Grey-haven]]`, `[[old/Greyhaven]]`), keeping its heading and alias.
+
+Everything else stays as it was and is reported: a link with several near matches (listed in `candidates`) or none, a missing subtype, an element in the wrong type's folder, invalid YAML. A file is rewritten only when it gets a repair, and only its frontmatter changes.
 
 ## PURPOSE.md required fields
 

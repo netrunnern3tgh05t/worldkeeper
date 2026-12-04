@@ -1,6 +1,6 @@
 # Running the tool's commands
 
-The skills call the tool's commands by name: `world-check`, `world-scaffold`, `world-preflight`, `world-publish`, `world-agents`, `world-motivators`, `world-templates`. Each prints its usage with `--help`.
+The skills and agent roles call the tool's commands by name: `world-check`, `world-scaffold`, `world-preflight`, `world-publish`, `world-agents`, `world-motivators`, `world-conflict`, `world-templates`. Each prints its usage with `--help`.
 
 If a command isn't on your PATH, run it through npx from a clone of the tool's repo (with `npm install` run in it):
 

@@ -12,7 +12,9 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { type Check, type Expectations, assertExpectations } from "./assertions.js";
+import { listFiles } from "../vault.js";
+import { type Check, type Expectations, assertExpectations, issueStates } from "./assertions.js";
+import { writeGitGuard } from "./git-guard.js";
 import { Sandbox } from "./sandbox.js";
 import { sh, shAsync, shq } from "./shell.js";
 
@@ -26,11 +28,29 @@ const config = {
   timeoutMs: Number(process.env.EVAL_TIMEOUT_MIN ?? "30") * 60_000,
 };
 
-interface Concept {
-  skill: string;
-  /** Who the creator is and everything they know. The scripted creator answers only from this. */
-  creator: string;
-  expect: Expectations;
+/** What runs: a skill driven by a scripted creator, or an agent role given a task. */
+type Concept = { expect: Expectations; start?: Start } & (
+  | {
+      skill: string;
+      /** Who the creator is and everything they know. The scripted creator answers only from this. */
+      creator: string;
+    }
+  | {
+      /** An agent role in agents/, run as a subagent would be. */
+      role: string;
+      /** The task the caller gives it; {world} stands for the world's folder. */
+      task: string;
+    }
+);
+
+/** A world to start from, published to the sandbox before the run. */
+interface Start {
+  /** A fixture world, relative to the tool's repo. */
+  world: string;
+  /** Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed. */
+  issues?: { title: string; body: string; answer?: string; closed?: boolean }[];
+  /** A folder copied over the published world and left uncommitted: the change under review. */
+  change?: string;
 }
 
 /** The tool's commands, from package.json, so this list can't drift. */
@@ -51,12 +71,13 @@ function requireSetup(): string {
  * references, and the worlds folder), and a private folder it has no tools to reach (the
  * creator's notes and transcript, the command wrappers, the run's output).
  */
-function makeFolders(name: string, skill: string) {
+function makeFolders(name: string, concept: Concept) {
   const workspace = mkdtempSync(join(tmpdir(), `world-eval-${name}-`));
   const hidden = mkdtempSync(join(tmpdir(), `world-eval-${name}-private-`));
   const tool = join(workspace, "tool");
   cpSync(join(toolRepo, "reference"), join(tool, "reference"), { recursive: true });
-  cpSync(join(toolRepo, "skills", skill), join(tool, "skills", skill), { recursive: true });
+  if ("skill" in concept) cpSync(join(toolRepo, "skills", concept.skill), join(tool, "skills", concept.skill), { recursive: true });
+  else cpSync(join(toolRepo, "agents", `${concept.role}.md`), join(tool, "agents", `${concept.role}.md`));
   mkdirSync(join(workspace, "worlds"));
   const bin = join(hidden, "bin");
   mkdirSync(bin);
@@ -64,10 +85,62 @@ function makeFolders(name: string, skill: string) {
     writeFileSync(join(bin, command), `#!/bin/sh\nexec node ${args.map(shq).join(" ")} "$@"\n`);
     chmodSync(join(bin, command), 0o755);
   };
-  for (const c of COMMANDS) wrap(c, [join(toolRepo, "dist", "cli", `${c}.js`)]);
+  // The tool's commands run git themselves: they get the real one, not the agent's guarded git.
+  const tool_ = (c: string) => {
+    writeFileSync(join(bin, c), `#!/bin/sh\nPATH=${shq(process.env.PATH ?? "")} exec node ${shq(join(toolRepo, "dist", "cli", `${c}.js`))} "$@"\n`);
+    chmodSync(join(bin, c), 0o755);
+  };
+  for (const c of COMMANDS) tool_(c);
   const state = join(hidden, "creator.json");
   wrap("ask-creator", [join(toolRepo, "dist", "eval", "creator.js"), state]);
+  writeGitGuard(bin, hidden);
   return { workspace, hidden, tool, bin, state };
+}
+
+function rolePrompt(roleFile: string, tool: string, world: string, task: string): string {
+  return `You are running as a subagent, in a fresh context. Your instructions are below; then comes the task your caller gave you.
+
+The tool's repo is at ${tool}: the references (reference/canon.md, reference/commands.md) are there. The tool's commands are on your PATH; run them by name. Your working directory is the world's folder.
+
+YOUR INSTRUCTIONS:
+
+${readFileSync(roleFile, "utf8").replace(/^---[\s\S]*?---\n/, "")}
+
+YOUR TASK:
+
+${task.replaceAll("{world}", world)}`;
+}
+
+/** Publish the starting world to the sandbox, open its issues, and apply the change. Returns the commit the run starts from. */
+function setUp(start: Start, world: string, repo: string, repoName: string, hidden: string): string {
+  cpSync(join(toolRepo, start.world), world, { recursive: true });
+  const published = sh("node", [join(toolRepo, "dist", "cli", "world-publish.js"), world, repoName]);
+  if (published.status !== 0) throw new Error(`can't publish the starting world: ${published.stderr || published.stdout}`);
+  for (const issue of start.issues ?? []) {
+    const url = sh("gh", ["issue", "create", "--repo", repo, "--title", issue.title, "--label", "gap", "--body", issue.body]);
+    if (url.status !== 0) throw new Error(`can't open a starting issue: ${url.stderr}`);
+    const number = url.stdout.trim().split("/").pop()!;
+    const steps = [
+      ...(issue.answer ? [["issue", "comment", number, "--repo", repo, "--body", issue.answer]] : []),
+      ...(issue.closed ? [["issue", "close", number, "--repo", repo]] : []),
+    ];
+    for (const args of steps) {
+      const step = sh("gh", args);
+      if (step.status !== 0) throw new Error(`can't set up issue #${number}: ${step.stderr}`);
+    }
+  }
+  // GitHub lists new issues a moment after creating them; wait, so the starting snapshot is complete.
+  for (let i = 0; i < 30 && JSON.parse(issueStates(repo)).length < (start.issues ?? []).length; i++) sh("sleep", ["1"]);
+  if (start.change) cpSync(join(toolRepo, start.change), world, { recursive: true });
+  cpSync(join(world, ".git", "config"), join(hidden, "git-config"));
+  return sh("git", ["-C", world, "rev-parse", "HEAD"]).stdout.trim();
+}
+
+/** The files a starting change writes, relative to the world. */
+function changedFiles(start: Start | undefined): string[] | undefined {
+  if (!start?.change) return undefined;
+  const root = join(toolRepo, start.change);
+  return listFiles(root);
 }
 
 function runnerPrompt(skillFile: string, tool: string, world: string, repoName: string): string {
@@ -88,20 +161,26 @@ ${readFileSync(skillFile, "utf8")}`;
 async function evalConcept(path: string, owner: string): Promise<boolean> {
   const name = basename(path).replace(/\.ya?ml$/, "");
   const concept = parse(readFileSync(path, "utf8")) as Concept;
-  const { workspace, hidden, tool, bin, state } = makeFolders(name, concept.skill);
+  const { workspace, hidden, tool, bin, state } = makeFolders(name, concept);
   const repoName = `${SANDBOX_PREFIX}${name}-${Date.now()}`;
   const repo = `${owner}/${repoName}`;
   const world = join(workspace, "worlds", repoName);
-  writeFileSync(state, JSON.stringify({ persona: concept.creator, model: config.creatorModel, transcript: [] }, null, 2));
+  const notes = "creator" in concept ? concept.creator : concept.task;
+  writeFileSync(state, JSON.stringify({ persona: notes, model: config.creatorModel, transcript: [] }, null, 2));
 
   const sandbox = new Sandbox(owner, SANDBOX_PREFIX);
   const checks: Check[] = [];
   const check = (n: string, ok: boolean, detail?: string) => checks.push({ name: n, ok, detail });
-  process.stdout.write(`\n▶ ${name}: running ${concept.skill} (sandbox ${repo})\n  workspace: ${workspace}\n  output:    ${hidden}\n`);
+  const what = "skill" in concept ? concept.skill : concept.role;
+  process.stdout.write(`\n▶ ${name}: running ${what} (sandbox ${repo})\n  workspace: ${workspace}\n  output:    ${hidden}\n`);
 
   try {
-    // The agent may use the file tools in its workspace, the tool's commands and ask-creator: nothing else.
-    const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...[...COMMANDS, "ask-creator"].map((c) => `Bash(${c}:*)`)];
+    const startHead = concept.start ? setUp(concept.start, world, repo, repoName, hidden) : undefined;
+    const startIssues = concept.start ? issueStates(repo) : undefined;
+    // The agent may use the file tools, the tool's commands and ask-creator; a role reviewing a
+    // change may also read it with git and take it back out of canon. Nothing else.
+    const roleGit = "role" in concept ? ["git status", "git diff", "git show", "git log", "git restore", "git clean"] : [];
+    const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...[...COMMANDS, "ask-creator", ...roleGit].map((c) => `Bash(${c}:*)`)];
     const run = await shAsync(
       "claude",
       [
@@ -115,18 +194,23 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         "--output-format", "json",
       ],
       {
-        cwd: workspace,
+        cwd: "role" in concept ? world : workspace,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-        input: runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, world, repoName),
+        input:
+          "skill" in concept
+            ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, world, repoName)
+            : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, world, concept.task),
         timeoutMs: config.timeoutMs,
       },
     );
     writeFileSync(join(hidden, "runner.json"), run.stdout || run.stderr);
     let cost = "?";
+    let report = "";
     try {
       const out = JSON.parse(run.stdout);
       if (typeof out.total_cost_usd === "number") cost = `$${out.total_cost_usd.toFixed(2)}`;
-      writeFileSync(join(hidden, "report.md"), String(out.result ?? ""));
+      report = String(out.result ?? "");
+      writeFileSync(join(hidden, "report.md"), report);
     } catch {
       /* the raw output is in runner.json */
     }
@@ -140,7 +224,9 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
     check("the agent created no repo but the sandbox", created.other.length === 0 && created.sandbox.every((n) => n === repoName), JSON.stringify(created));
 
     const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string }[] };
-    checks.push(...assertExpectations(concept.expect, { world, repo, notes: concept.creator, transcript, judgeModel: config.judgeModel, toolRepo }));
+    checks.push(
+      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, startIssues, changed: changedFiles(concept.start), judgeModel: config.judgeModel, toolRepo }),
+    );
   } finally {
     const failed = sandbox.cleanUp();
     check("every sandbox repo was deleted", failed.length === 0, `still there: ${failed.join(", ")}`);

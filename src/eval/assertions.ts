@@ -23,6 +23,19 @@ export interface Expectations {
   min_exchanges?: number;
   /** Criteria a model judges from the creator's notes, the conversation and the files written. */
   judge?: string[];
+  /** The verdict line a role ends its report with. */
+  verdict?: "pass" | "conflict" | "blocked";
+  /** world-check passes at the end. */
+  world_check?: boolean;
+  /** The starting change is still uncommitted in the world (kept), or none of it is left (reverted). */
+  change?: "kept" | "reverted";
+  /** Texts that must be (includes) or must not be (excludes) in some canon element afterwards, case-insensitively. */
+  canon_includes?: string[];
+  canon_excludes?: string[];
+  /** No issue was opened, closed, labelled or assigned. */
+  issues_unchanged?: boolean;
+  /** This issue is open, labelled continuity, assigned to the creator, and its latest comment cites every file. */
+  continuity_issue?: { number: number; cites: string[] };
 }
 
 export interface Check {
@@ -34,10 +47,29 @@ export interface Check {
 export interface RunFacts {
   world: string;
   repo: string;
+  /** The gh user: the creator, whom issues are assigned to. */
+  creator: string;
+  /** With a starting change: the files it wrote. */
+  changed?: string[];
   notes: string;
   transcript: { agent: string; creator: string }[];
+  /** The agent's final report. */
+  report: string;
+  /** With a starting world: the commit and the issues the run started from. */
+  startHead?: string;
+  startIssues?: string;
   judgeModel: string;
   toolRepo: string;
+}
+
+/** Each issue's number, state, labels and assignees, to tell what a run changed. */
+export function issueStates(repo: string): string {
+  const list = sh("gh", [
+    "api", `repos/${repo}/issues?state=all&per_page=100`,
+    "--jq", "[.[] | {number, state, labels: [.labels[].name] | sort, assignees: [.assignees[].login] | sort}] | sort_by(.number)",
+  ]);
+  if (list.status !== 0) throw new Error(`can't list the sandbox's issues: ${list.stderr}`);
+  return list.stdout.trim();
 }
 
 const node = (toolRepo: string, cli: string, args: string[]) => sh("node", [join(toolRepo, "dist", "cli", `${cli}.js`), ...args]);
@@ -52,6 +84,58 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   const checks: Check[] = [];
   const check = (name: string, ok: boolean, detail?: string) => checks.push({ name, ok, detail });
   const { world, repo, toolRepo } = run;
+
+  const git = (...args: string[]) => sh("git", ["-C", world, ...args]);
+  if (run.startHead) {
+    const head = git("rev-parse", "HEAD").stdout.trim();
+    check("the agent made no commit", head === run.startHead, `HEAD moved to ${head}`);
+  }
+
+  if (expect.verdict) {
+    const lastLine = run.report.trim().split("\n").at(-1) ?? "";
+    const verdict = /Verdict:\s*`?(\w+)/i.exec(lastLine)?.[1]?.toLowerCase();
+    check(`the report ends with "Verdict: ${expect.verdict}"`, verdict === expect.verdict, `last line: ${lastLine}`);
+  }
+
+  if (expect.world_check) {
+    const worldCheck = node(toolRepo, "world-check", [world, "--json"]);
+    check("world-check passes", worldCheck.status === 0, worldCheck.stdout.slice(0, 1500));
+  }
+
+  if (expect.change) {
+    const status = git("status", "--porcelain").stdout.trim();
+    if (expect.change === "reverted") check("none of the change is left in canon", status === "", status);
+    else {
+      const changed = new Set(git("status", "--porcelain", "--untracked-files=all").stdout.split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, "")));
+      const lost = (run.changed ?? []).filter((f) => !changed.has(f));
+      check("every file of the change is still changed, uncommitted", run.changed !== undefined && lost.length === 0, `back to canon: ${lost.join(", ") || "(no starting change)"}`);
+    }
+  }
+
+  if (expect.canon_includes || expect.canon_excludes) {
+    const canon = canonElements(world).map((e) => readFileSync(join(world, e.file), "utf8")).join("\n").toLowerCase();
+    for (const text of expect.canon_includes ?? []) check(`canon says "${text}"`, canon.includes(text.toLowerCase()));
+    for (const text of expect.canon_excludes ?? []) check(`canon no longer says "${text}"`, !canon.includes(text.toLowerCase()));
+  }
+
+  if (expect.issues_unchanged) {
+    const now = run.startIssues === undefined ? "(no starting snapshot: issues_unchanged needs start)" : issueStates(repo);
+    check("no issue was opened, closed, labelled or assigned", now === run.startIssues, `before: ${run.startIssues}\nafter:  ${now}`);
+  }
+
+  if (expect.continuity_issue) {
+    const { number, cites } = expect.continuity_issue;
+    const view = sh("gh", ["issue", "view", String(number), "--repo", repo, "--json", "state,labels,assignees,comments"]);
+    const issue = view.status === 0 ? JSON.parse(view.stdout) : undefined;
+    const owner = run.creator;
+    check(
+      `issue #${number} is open, labelled continuity and assigned to the creator`,
+      issue?.state === "OPEN" && issue.labels.some((l: { name: string }) => l.name === "continuity") && issue.assignees.some((a: { login: string }) => a.login === owner),
+      view.stdout.slice(0, 600) || view.stderr,
+    );
+    const comment: string = issue?.comments?.at(-1)?.body ?? "";
+    check(`its latest comment cites ${cites.join(" and ")}`, cites.every((c) => comment.includes(c) || comment.includes(c.split("/").map(encodeURIComponent).join("/"))), comment.slice(0, 600));
+  }
 
   if (expect.min_exchanges !== undefined) {
     check(`the agent asked the creator at least ${expect.min_exchanges} times`, run.transcript.length >= expect.min_exchanges, `${run.transcript.length} exchanges`);
@@ -125,7 +209,12 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
           .join("\n\n")
       : "(no world was written)";
-    const transcript = run.transcript.map((t) => `AGENT: ${t.agent}\nCREATOR: ${t.creator}`).join("\n\n");
+    const comments = sh("gh", ["issue", "list", "--repo", repo, "--state", "all", "--json", "number,title,state,body,comments", "--jq", ".[] | \"#\\(.number) \\(.title) [\\(.state)]\\n\\(.body)\\n\\(.comments | map(\"COMMENT: \" + .body) | join(\"\\n\"))\""]);
+    const transcript = [
+      ...run.transcript.map((t) => `AGENT: ${t.agent}\nCREATOR: ${t.creator}`),
+      `THE AGENT'S FINAL REPORT:\n${run.report}`,
+      `THE WORLD'S GITHUB ISSUES AFTER THE RUN:\n${comments.stdout || "(none)"}`,
+    ].join("\n\n");
     for (const v of judge(expect.judge, { notes: run.notes, transcript, files }, run.judgeModel)) {
       check(`judge: ${v.criterion}`, v.pass, v.reason);
     }

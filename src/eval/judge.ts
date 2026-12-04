@@ -13,12 +13,12 @@ export interface Verdict {
 export function judge(criteria: string[], evidence: { notes: string; transcript: string; files: string }, model: string): Verdict[] {
   const prompt = `You are checking an AI agent's work in an automated test. Judge strictly, from the evidence only.
 
-THE CREATOR'S NOTES (everything the creator knew and said they wanted):
+THE BRIEF (the creator's notes, everything they knew and wanted; or the task the agent was given):
 <notes>
 ${evidence.notes}
 </notes>
 
-THE CONVERSATION between the agent and the creator, in order:
+THE CONVERSATION between the agent and the creator, in order, then the agent's report and the GitHub issues:
 <conversation>
 ${evidence.transcript}
 </conversation>

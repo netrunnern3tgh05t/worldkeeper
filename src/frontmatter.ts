@@ -10,6 +10,13 @@ export function splitFrontmatter(markdown: string): { yaml: string | undefined; 
   return { yaml: match[1] ?? "", bodyStart: match[0].replace(/\r?\n$/, "").split("\n").length };
 }
 
+/** The markdown with its frontmatter block's YAML replaced, everything after the block kept as it was. */
+export function replaceFrontmatter(markdown: string, yaml: string): string {
+  const match = FRONTMATTER.exec(markdown);
+  if (!match) throw new Error("the markdown has no frontmatter block");
+  return `---\n${yaml.endsWith("\n") ? yaml : `${yaml}\n`}---\n${markdown.slice(match[0].length)}`;
+}
+
 export type FrontmatterResult = { fields: Record<string, unknown> } | { error: string };
 
 /** Read a markdown file's YAML frontmatter as a key/value mapping, or say why it can't be. */
