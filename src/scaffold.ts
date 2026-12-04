@@ -2,13 +2,16 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CANON_FOLDERS } from "./canon.js";
 import { PURPOSE_FIELDS, PURPOSE_FILE } from "./purpose.js";
+import { BUILT_IN_TYPES } from "./schema.js";
+import { writeObsidianConfig } from "./obsidian.js";
+import { writeTemplates } from "./templates.js";
 
 function purposeStub(): string {
   const fields = PURPOSE_FIELDS.map((f) => `# ${f.description}\n${f.key}:`).join("\n");
   return `---\n${fields}\n---\n\n# Purpose\n\nWhat this world is for. Every later decision is judged against this file.\n`;
 }
 
-/** Create an empty world: the canon folders and a PURPOSE stub. Throws if a world already exists there. */
+/** Create an empty world: the canon folders, Templater templates, Obsidian config and a PURPOSE stub. Throws if a world already exists there. */
 export function scaffoldWorld(worldDir: string): void {
   if (existsSync(join(worldDir, PURPOSE_FILE))) {
     throw new Error(`${PURPOSE_FILE} already exists in ${worldDir}; refusing to scaffold over an existing world.`);
@@ -19,5 +22,7 @@ export function scaffoldWorld(worldDir: string): void {
     const keep = join(worldDir, folder, ".gitkeep");
     if (!existsSync(keep)) writeFileSync(keep, "");
   }
+  writeTemplates(worldDir, BUILT_IN_TYPES);
+  writeObsidianConfig(worldDir);
   writeFileSync(join(worldDir, PURPOSE_FILE), purposeStub());
 }

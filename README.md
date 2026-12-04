@@ -6,9 +6,10 @@ Work in progress: see the spec in issue #1.
 
 ## Commands
 
-The package provides two commands:
+The package provides three commands:
 
-- `world-scaffold <world-dir>` creates an empty world: the canon folders and a `PURPOSE.md` stub.
+- `world-scaffold <world-dir>` creates an empty world: the canon folders, Templater templates and a `PURPOSE.md` stub.
+- `world-templates [world-dir]` regenerates the templates after the world adds its own types.
 - `world-check [world-dir] [--json]` validates a world repo, with readable or machine-readable output.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:
@@ -21,7 +22,7 @@ npx --package /path/to/clone world-check <world-dir> --json
 
 Once it is published, `npx --package worldbuilding-tool world-check` will work the same way.
 
-`world-check`'s output format is documented in [docs/world-check.md](docs/world-check.md).
+`world-check`'s output format is documented in [docs/world-check.md](docs/world-check.md), and the canon schema in [docs/canon-schema.md](docs/canon-schema.md).
 
 ## Development
 

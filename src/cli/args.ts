@@ -1,4 +1,6 @@
 /** Shared argument handling for the CLIs: --help prints usage (exit 0), bad arguments exit 2. */
+import { statSync } from "node:fs";
+
 export interface CliSpec {
   usage: string;
   flags: readonly string[];
@@ -24,4 +26,12 @@ export function parseArgs(spec: CliSpec, argv: string[]): { flags: Set<string>; 
 export function usageError(spec: CliSpec, reason: string): never {
   process.stderr.write(`${reason}\n\n${spec.usage}`);
   process.exit(2);
+}
+
+/** Exit 2 unless `path` is an existing directory. */
+export function requireDirectory(command: string, path: string): void {
+  if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+    process.stderr.write(`${command}: ${path} is not a directory.\n`);
+    process.exit(2);
+  }
 }

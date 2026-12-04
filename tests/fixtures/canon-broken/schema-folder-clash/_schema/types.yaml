@@ -1,0 +1,6 @@
+types:
+  - type: building
+    folder: places
+    subtypes:
+      - name: tower
+        headings: [Height]

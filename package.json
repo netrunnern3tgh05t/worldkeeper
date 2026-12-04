@@ -7,7 +7,8 @@
   "type": "module",
   "bin": {
     "world-check": "dist/cli/world-check.js",
-    "world-scaffold": "dist/cli/world-scaffold.js"
+    "world-scaffold": "dist/cli/world-scaffold.js",
+    "world-templates": "dist/cli/world-templates.js"
   },
   "files": [
     "dist"

@@ -1,0 +1,12 @@
+types:
+  # A new type with its own folder.
+  - type: vehicle
+    folder: vehicles
+    subtypes:
+      - name: ship
+        headings: [Crew, Route, History]
+  # A new subtype for a built-in type.
+  - type: culture
+    subtypes:
+      - name: ritual
+        headings: [Occasion, Rite, Meaning]

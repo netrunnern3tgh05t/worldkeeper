@@ -53,6 +53,15 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `purpose-missing` | The world has no `PURPOSE.md`. |
 | `purpose-invalid-frontmatter` | `PURPOSE.md` doesn't start with a YAML frontmatter block of `key: value` fields. |
 | `purpose-missing-field` | A required PURPOSE field is absent or empty. `field` names it. |
+| `schema-invalid` | `_schema/types.yaml` is invalid. Only the built-in types are checked. |
+| `element-invalid-frontmatter` | A canon element doesn't start with a YAML frontmatter block of `key: value` fields. |
+| `element-missing-field` | A required element field (`name`, `type`, `subtype`) is absent or empty. |
+| `element-invalid-field` | A field has the wrong shape, for example a `parent` that isn't a wikilink. |
+| `element-wrong-type` | `type` doesn't match the folder the element is in. |
+| `element-unknown-subtype` | `subtype` isn't one of the type's subtypes. |
+| `element-unresolved-link` | `parent` or a `related` link points at a file that doesn't exist. `field` names which. |
+
+The element rules are described in [canon-schema.md](canon-schema.md).
 
 ## PURPOSE.md required fields
 

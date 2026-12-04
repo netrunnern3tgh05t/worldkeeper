@@ -1,0 +1,5 @@
+types:
+  - type: vehicle
+    subtypes:
+      - name: ship
+        headings: [Crew]

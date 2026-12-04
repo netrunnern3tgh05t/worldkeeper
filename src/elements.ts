@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { FIELD_KINDS, containsUnquotedWikilink } from "./fields.js";
+import { readFrontmatter } from "./frontmatter.js";
+import type { Problem } from "./problems.js";
+import { ELEMENT_FIELDS, type TypeDef } from "./schema.js";
+import { LinkResolver, listFiles } from "./vault.js";
+
+const isEmpty = (v: unknown) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+
+function checkElement(file: string, markdown: string, type: TypeDef, links: LinkResolver): Problem[] {
+  const result = readFrontmatter(markdown);
+  if ("error" in result) {
+    return [{ code: "element-invalid-frontmatter", file, message: `${file}: ${result.error}.` }];
+  }
+  const { fields } = result;
+  const problems: Problem[] = [];
+  const problem = (code: Problem["code"], field: string, message: string) =>
+    problems.push({ code, file, field, message: `${file}: ${message}` });
+
+  const wellShaped = new Set<string>();
+  for (const field of ELEMENT_FIELDS) {
+    const value = fields[field.key];
+    const kind = FIELD_KINDS[field.kind];
+    if (isEmpty(value)) {
+      if (field.required) problem("element-missing-field", field.key, `missing "${field.key}": ${field.description}`);
+    } else if (!kind.accepts(value)) {
+      const quote = containsUnquotedWikilink(value) ? " Wikilinks must be quoted in YAML." : "";
+      problem("element-invalid-field", field.key, `"${field.key}" must be ${kind.hint}.${quote}`);
+    } else {
+      wellShaped.add(field.key);
+      for (const target of kind.links(value)) {
+        if (!links.resolves(target)) {
+          problem("element-unresolved-link", field.key, `"${field.key}" links to [[${target}]], which doesn't exist.`);
+        }
+      }
+    }
+  }
+
+  if (wellShaped.has("type") && fields.type !== type.type) {
+    problem("element-wrong-type", "type", `type is "${fields.type}", but files in ${type.folder}/ must have type "${type.type}".`);
+  } else if (wellShaped.has("subtype") && !type.subtypes.some((s) => s.name === fields.subtype)) {
+    // Only judged when the type matches: a misfiled element's subtype belongs to another type.
+    const known = type.subtypes.map((s) => s.name).join(", ");
+    problem("element-unknown-subtype", "subtype", `unknown ${type.type} subtype "${fields.subtype}". Known: ${known}.`);
+  }
+  return problems;
+}
+
+/** Check every element in the world's type folders against the schema. */
+export function checkElements(worldDir: string, types: readonly TypeDef[]): Problem[] {
+  const files = listFiles(worldDir);
+  const links = new LinkResolver(files);
+  return files.flatMap((file) => {
+    if (!file.endsWith(".md")) return [];
+    const type = types.find((t) => file.startsWith(`${t.folder}/`));
+    return type ? checkElement(file, readFileSync(join(worldDir, file), "utf8"), type, links) : [];
+  });
+}

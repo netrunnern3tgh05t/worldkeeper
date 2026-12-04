@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { statSync } from "node:fs";
-import { checkWorld, type Report } from "../check.js";
-import { parseArgs } from "./args.js";
+import { checkWorld } from "../check.js";
+import { formatProblem, type Report } from "../problems.js";
+import { parseArgs, requireDirectory } from "./args.js";
 
 const { flags, positionals } = parseArgs(
   {
@@ -16,15 +16,12 @@ const { flags, positionals } = parseArgs(
 );
 const worldDir = positionals[0] ?? ".";
 
-if (!statSync(worldDir, { throwIfNoEntry: false })?.isDirectory()) {
-  process.stderr.write(`world-check: ${worldDir} is not a directory.\n`);
-  process.exit(2);
-}
+requireDirectory("world-check", worldDir);
 
 function summary(report: Report): string {
   if (report.ok) return "world-check: no problems found.\n";
   const n = report.problems.length;
-  const lines = report.problems.map((p) => `  [${p.code}] ${p.message}`);
+  const lines = report.problems.map(formatProblem);
   return `world-check: ${n} problem${n === 1 ? "" : "s"} found.\n${lines.join("\n")}\n`;
 }
 

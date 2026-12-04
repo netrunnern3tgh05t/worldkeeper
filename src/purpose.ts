@@ -1,3 +1,5 @@
+import { isFilledString } from "./values.js";
+
 /**
  * The PURPOSE.md schema. One definition shared by the scaffolder (which writes
  * the stub) and world-check (which validates it).
@@ -26,8 +28,6 @@ export const PURPOSE_FIELDS: readonly PurposeField[] = [
   { key: "scope", description: "How big the world is: a city, a continent, a cosmos..." },
   { key: "gap_priority_rule", description: "Which gaps get asked first. Default: gaps blocking the primary medium." },
 ];
-
-const isFilledString = (value: unknown) => typeof value === "string" && value.trim().length > 0;
 
 /** A field is answered by a non-blank string, or a list of non-blank strings. */
 export function isAnswered(field: PurposeField, value: unknown): boolean {
