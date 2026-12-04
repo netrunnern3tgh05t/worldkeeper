@@ -15,7 +15,9 @@ export type ProblemCode =
   | "secret-unknown-audience"
   | "sparks-missing"
   | "sparks-not-last"
-  | "inferred-marker";
+  | "inferred-marker"
+  | "lfs-missing-tracking"
+  | "ignore-missing-rule";
 
 export interface Problem {
   /** Stable identifier of the defect class. */

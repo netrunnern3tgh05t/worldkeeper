@@ -1,0 +1,96 @@
+/**
+ * Runs against real GitHub with a throwaway private sandbox repo, created and deleted here.
+ * Needs gh logged in with the delete_repo scope, and Git LFS. Run with: npm run test:github
+ */
+import { execFileSync } from "node:child_process";
+import { copyFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { copyFixture, fixture, run, tempDir } from "./helpers.js";
+
+const enabled = process.env.WORLD_GITHUB_TESTS === "1";
+const gh = (...args: string[]) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+const git = (dir: string, ...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+
+describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
+  const owner = enabled ? gh("api", "user", "--jq", ".login") : "";
+  const repo = `${owner}/world-tool-sandbox-${Date.now()}`;
+  const world = join(tempDir(), "world");
+  const exists = () => {
+    try {
+      gh("repo", "view", repo, "--json", "name");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Refuse to create a sandbox this run couldn't delete.
+  beforeAll(() => {
+    const status = execFileSync("gh", ["auth", "status", "--hostname", "github.com"], { encoding: "utf8" });
+    if (!status.includes("delete_repo")) {
+      throw new Error("gh lacks the delete_repo scope. Run: gh auth refresh -h github.com -s delete_repo");
+    }
+    execFileSync("git", ["lfs", "version"]);
+  });
+
+  // Delete the sandbox whatever happened, so no manual cleanup is ever needed.
+  afterAll(() => {
+    if (exists()) gh("repo", "delete", repo, "--yes");
+    expect(exists()).toBe(false);
+  }, 60_000);
+
+  it("world-publish creates a private repo with the labels and pushes the first commit", () => {
+    run("world-scaffold", [world]);
+    copyFileSync(join(fixture("purpose-complete"), "PURPOSE.md"), join(world, "PURPOSE.md"));
+    const result = run("world-publish", [world, repo.split("/")[1]]);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+
+    expect(JSON.parse(gh("repo", "view", repo, "--json", "visibility")).visibility).toBe("PRIVATE");
+    const labels = JSON.parse(gh("label", "list", "--repo", repo, "--json", "name")).map((l: { name: string }) => l.name);
+    expect(labels).toEqual(expect.arrayContaining(["gap", "continuity"]));
+    expect(gh("api", `repos/${repo}/commits`, "--jq", "length")).toBe("1");
+    expect(git(world, "rev-parse", "--abbrev-ref", "@{u}")).toBe("origin/main");
+    expect(git(world, "rev-parse", "@{u}")).toBe(git(world, "rev-parse", "HEAD"));
+  }, 120_000);
+
+  it("tracks images with Git LFS", () => {
+    writeFileSync(join(world, "visual", "anchor.png"), Buffer.from("89504e470d0a1a0a", "hex"));
+    git(world, "add", "visual/anchor.png");
+    git(world, "commit", "-q", "-m", "Lock a reference");
+    git(world, "push", "-q");
+    expect(git(world, "lfs", "ls-files", "--name-only")).toContain("visual/anchor.png");
+    // On GitHub the file itself is an LFS pointer, not the image.
+    const stored = gh("api", `repos/${repo}/contents/visual/anchor.png`, "--jq", ".content");
+    expect(Buffer.from(stored, "base64").toString("utf8")).toMatch(/^version https:\/\/git-lfs\.github\.com\/spec\/v1/);
+  }, 120_000);
+
+  it("world-preflight passes on the published world", () => {
+    const result = run("world-preflight", [world, "--json"]);
+    expect(JSON.parse(result.stdout)).toEqual({ ok: true, repo, problems: [] });
+    expect(result.status).toBe(0);
+  }, 60_000);
+
+  it("world-preflight fails with a fix when a label is missing, and world-publish restores it", () => {
+    gh("label", "delete", "gap", "--repo", repo, "--yes");
+    const result = run("world-preflight", [world, "--json"]);
+    expect(JSON.parse(result.stdout).problems).toEqual([
+      expect.objectContaining({ code: "labels-missing", fix: expect.stringContaining("gh label create gap") }),
+    ]);
+    expect(result.status).toBe(1);
+
+    expect(run("world-publish", [world]).status).toBe(0);
+    expect(run("world-preflight", [world]).status).toBe(0);
+  }, 120_000);
+
+  it("world-preflight says when it can't read a repo's labels, rather than calling them missing", () => {
+    const orphan = copyFixture("world-valid");
+    git(orphan, "init", "-q");
+    git(orphan, "remote", "add", "origin", `https://github.com/${owner}/world-tool-no-such-repo-${Date.now()}.git`);
+    const report = JSON.parse(run("world-preflight", [orphan, "--json"]).stdout);
+    expect(report.problems).toEqual([
+      expect.objectContaining({ code: "labels-unreadable", fix: expect.stringContaining("gh repo view") }),
+    ]);
+  }, 60_000);
+});

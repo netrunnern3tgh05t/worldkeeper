@@ -5,7 +5,7 @@ import { repoRoot, tempDir } from "./helpers.js";
 
 it("runs world-scaffold and world-check through npx from the packed package", () => {
   const dir = tempDir();
-  const out = execFileSync("npm", ["pack", "--silent", "--pack-destination", dir], { cwd: repoRoot, encoding: "utf8" });
+  const out = execFileSync("npm", ["pack", "--silent", "--ignore-scripts", "--pack-destination", dir], { cwd: repoRoot, encoding: "utf8" });
   const tarball = join(dir, out.trim().split("\n").pop()!);
   const npx = (args: string[]) =>
     spawnSync("npx", ["--yes", "--package", tarball, ...args], { cwd: dir, encoding: "utf8" });

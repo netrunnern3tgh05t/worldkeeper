@@ -68,6 +68,8 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `sparks-missing` | An element has no `> [!sparks]` callout. |
 | `sparks-not-last` | Something follows an element's sparks callout. |
 | `inferred-marker` | A line marks material as inferred or unconfirmed. `line` gives the line. |
+| `lfs-missing-tracking` | `.gitattributes` doesn't track image or 3D file types with Git LFS. See [github.md](github.md). |
+| `ignore-missing-rule` | `.gitignore` doesn't ignore `visual/iterations/` or `.env`. |
 
 Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
 

@@ -1,7 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkJson, copyFixture, fixture, run, tempDir } from "./helpers.js";
+import { brokenWorld, checkJson, codesAndFiles, copyFixture, fixture, run, tempDir } from "./helpers.js";
 
 const REQUIRED_FIELDS = [
   "primary_medium",
@@ -70,7 +70,9 @@ describe("world-check: output and usage", () => {
   });
 
   it("reports a world with no PURPOSE.md", () => {
-    const { status, report } = checkJson(tempDir());
+    const dir = copyFixture("purpose-complete");
+    rmSync(join(dir, "PURPOSE.md"));
+    const { status, report } = checkJson(dir);
     expect(report.problems).toEqual([expect.objectContaining({ code: "purpose-missing", file: "PURPOSE.md" })]);
     expect(status).toBe(1);
   });
@@ -78,7 +80,7 @@ describe("world-check: output and usage", () => {
 
 describe("world-check: malformed PURPOSE", () => {
   function purposeWith(content: string) {
-    const dir = tempDir();
+    const dir = copyFixture("purpose-complete");
     writeFileSync(join(dir, "PURPOSE.md"), content);
     return dir;
   }
@@ -130,5 +132,33 @@ describe("world-check: arguments", () => {
     const result = run("world-check", ["--help"]);
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/Usage: world-check/);
+  });
+});
+
+describe("world-check: repo setup", () => {
+  it.each([
+    ["lfs-missing-tracking", ".gitattributes", ["*.webp", "*.glb"]],
+    ["ignore-missing-rule", ".gitignore", ["visual/iterations/"]],
+  ])("reports %s, naming what is missing", (defect, file, missing) => {
+    const { status, report } = checkJson(brokenWorld(defect));
+    expect(codesAndFiles(report)).toEqual([{ code: defect, file, field: undefined, line: undefined }]);
+    for (const m of missing) expect(report.problems[0].message).toContain(m);
+    expect(status).toBe(1);
+  });
+
+  it("reports both when the files don't exist", () => {
+    const dir = copyFixture("world-valid");
+    rmSync(join(dir, ".gitattributes"));
+    rmSync(join(dir, ".gitignore"));
+    expect(checkJson(dir).report.problems.map((p: { code: string }) => p.code)).toEqual([
+      "lfs-missing-tracking",
+      "ignore-missing-rule",
+    ]);
+  });
+
+  it("accepts equivalent ignore rules", () => {
+    const dir = copyFixture("world-valid");
+    writeFileSync(join(dir, ".gitignore"), "/visual/iterations\n/.env\n");
+    expect(checkJson(dir).report.ok).toBe(true);
   });
 });

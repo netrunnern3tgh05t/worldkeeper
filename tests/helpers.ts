@@ -7,11 +7,14 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const fixture = (name: string) => join(repoRoot, "tests", "fixtures", name);
 
-export function run(bin: "world-check" | "world-scaffold" | "world-templates", args: string[]) {
+export type Bin = "world-check" | "world-scaffold" | "world-templates" | "world-preflight" | "world-publish";
+
+export function run(bin: Bin, args: string[], env: NodeJS.ProcessEnv = process.env) {
   // Run from an empty temp dir, so a relative path in a test can never write into the repo.
   const result = spawnSync(process.execPath, [join(repoRoot, "dist", "cli", `${bin}.js`), ...args], {
     encoding: "utf8",
     cwd: tempDir(),
+    env,
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -46,4 +49,10 @@ export function worldWith(...overlays: string[]) {
   const dir = copyFixture("world-valid");
   for (const overlay of overlays) cpSync(join(repoRoot, "tests", "fixtures", overlay), dir, { recursive: true });
   return dir;
+}
+
+/** An environment where gh has no stored login and no token. */
+export function loggedOutEnv(): NodeJS.ProcessEnv {
+  const { GH_TOKEN: _a, GITHUB_TOKEN: _b, GH_ENTERPRISE_TOKEN: _c, GITHUB_ENTERPRISE_TOKEN: _d, ...env } = process.env;
+  return { ...env, GH_CONFIG_DIR: tempDir() };
 }

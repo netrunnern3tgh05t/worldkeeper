@@ -8,7 +8,9 @@
   "bin": {
     "world-check": "dist/cli/world-check.js",
     "world-scaffold": "dist/cli/world-scaffold.js",
-    "world-templates": "dist/cli/world-templates.js"
+    "world-templates": "dist/cli/world-templates.js",
+    "world-preflight": "dist/cli/world-preflight.js",
+    "world-publish": "dist/cli/world-publish.js"
   },
   "files": [
     "dist"
@@ -20,7 +22,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepare": "npm run build",
-    "test": "npm run build && vitest run"
+    "test": "npm run build && vitest run",
+    "test:github": "npm run build && WORLD_GITHUB_TESTS=1 vitest run tests/github.test.ts"
   },
   "dependencies": {
     "yaml": "^2.9.1"
