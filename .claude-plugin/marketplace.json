@@ -1,0 +1,17 @@
+{
+  "name": "worldbuilding-tool",
+  "owner": {
+    "name": "netrunnern3tgh05t"
+  },
+  "plugins": [
+    {
+      "name": "worldbuilding-tool",
+      "source": "./",
+      "description": "Build game, novel and TTRPG worlds into Obsidian world repos.",
+      "author": {
+        "name": "netrunnern3tgh05t"
+      }
+    }
+  ],
+  "description": "Marketplace for the worldbuilding tool plugin."
+}

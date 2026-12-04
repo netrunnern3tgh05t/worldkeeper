@@ -1,0 +1,71 @@
+# world-check
+
+`world-check` validates a world repo. Agents, the continuity reviewer and the tests all use it as the one definition of "valid".
+
+```sh
+world-check [world-dir] [--json]
+```
+
+The package isn't on npm yet. Until it is, see the README for running it from a clone.
+
+`world-dir` defaults to the current directory.
+
+## Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| 0 | No problems found. |
+| 1 | Problems found. |
+| 2 | Usage error: an unknown option, too many arguments, or `world-dir` is not a directory. Nothing was checked; the reason is on stderr. |
+
+## Machine-readable output (`--json`)
+
+With `--json`, stdout holds exactly one JSON object:
+
+```json
+{
+  "ok": false,
+  "problems": [
+    {
+      "code": "purpose-missing-field",
+      "file": "PURPOSE.md",
+      "field": "scope",
+      "message": "PURPOSE.md is missing \"scope\": How big the world is: a city, a continent, a cosmos..."
+    }
+  ]
+}
+```
+
+- `ok`: `true` exactly when `problems` is empty.
+- `problems[].code`: a stable identifier of the defect class. Branch on this, not on `message`.
+- `problems[].file`: the path relative to the world repo root, with `/` separators.
+- `problems[].field`: the field at fault, present only when the problem is about one field.
+- `problems[].message`: a human-readable explanation. Its wording may change between releases.
+
+New codes and new optional keys may be added in later releases. Consumers should ignore what they don't recognise.
+
+Without `--json`, stdout holds a readable summary of the same problems.
+
+## Problem codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `purpose-missing` | The world has no `PURPOSE.md`. |
+| `purpose-invalid-frontmatter` | `PURPOSE.md` doesn't start with a YAML frontmatter block of `key: value` fields. |
+| `purpose-missing-field` | A required PURPOSE field is absent or empty. `field` names it. |
+
+## PURPOSE.md required fields
+
+All of them live in `PURPOSE.md`'s YAML frontmatter:
+
+| Field | Meaning |
+| ----- | ------- |
+| `primary_medium` | The one medium the world is built for first. |
+| `secondary_media` | Other media the world should serve. A list. `[]` means none and counts as answered. |
+| `audience` | Who the world's content is for. |
+| `rating` | Content rating. |
+| `touchstones` | Tone and genre touchstones. |
+| `scope` | How big the world is. |
+| `gap_priority_rule` | Which gaps get asked first. |
+
+A field is answered by a non-blank string, or by a list whose items are all non-blank strings. Anything else counts as missing: an absent key, an empty value, a number, `true`/`false`, a mapping, or a list with a blank item. An empty list counts as missing too, except for `secondary_media`, where `[]` means none.
