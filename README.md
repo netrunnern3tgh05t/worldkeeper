@@ -12,6 +12,10 @@ The package provides these commands:
 - `world-templates [world-dir]` regenerates the templates after the world adds its own types.
 - `world-publish <world-dir> [repo]` puts the world on GitHub as a private repo, with Git LFS and the ticket labels.
 - `world-preflight [world-dir] [--json]` checks that the world's tickets can live on GitHub, and says how to fix it if not.
+- `world-agents [world-dir]` rewrites the world's `AGENTS.md`: the rules for agents that make content from it.
+- `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
+
+The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, and `world-check` validates one.
 - `world-check [world-dir] [--json]` validates a world repo, with readable or machine-readable output.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:
@@ -33,4 +37,5 @@ npm install
 npm run typecheck
 npm test              # builds, then runs every offline test
 npm run test:github   # GitHub tests against a throwaway sandbox repo (see docs/github.md)
+npm run eval -- evals/concepts/<concept>.yaml   # run a skill end to end (see evals/README.md)
 ```

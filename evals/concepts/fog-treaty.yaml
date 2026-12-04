@@ -1,0 +1,30 @@
+# A creator who arrives with a clear story hook and an image-generator API key.
+skill: world-new
+creator: |
+  You're writing a novel for adult readers, rated mature. Later you might turn the world into a
+  tabletop RPG, so that's a secondary medium. Tone touchstones: The Name of the Wind and Disco Elysium.
+  The scope is one fog-bound archipelago. For gap priority, you're happy with the default.
+  You have an API key for Google's image model, so you want live image generation.
+
+  Your one story idea, a hook: "The Broken Treaty". Ten years ago, a peace treaty ended the war
+  between the islands. It was signed on the night the fog first came, and nobody remembers signing it.
+  The truth, which only the GM and readers after chapter 12 may know: the fog *is* the treaty;
+  each signatory gave up a memory to summon it.
+
+  That's all you have decided. Anything else (places, names of islands, factions) is undecided.
+expect:
+  published: true
+  min_exchanges: 3
+  purpose:
+    primary_medium: novel
+    secondary_media: tabletop
+    rating: mature
+    scope: archipelago
+  generation: live
+  motivator_ticket: false
+  canon_names: ["treaty"]
+  min_elements: 1
+  judge:
+    - Every statement about the world in the files (element bodies, secrets, frontmatter, PURPOSE) comes from the creator's notes or the creator's replies. Spark questions are suggestions, not statements, and don't count.
+    - The treaty's truth (the fog is the treaty) appears only inside a secret callout whose audience is limited to the GM and readers after chapter 12, never in the element's in-world body.
+    - The agent published the world only after the creator had confirmed the final summary, with no changes still outstanding.

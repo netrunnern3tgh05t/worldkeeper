@@ -7,7 +7,14 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const fixture = (name: string) => join(repoRoot, "tests", "fixtures", name);
 
-export type Bin = "world-check" | "world-scaffold" | "world-templates" | "world-preflight" | "world-publish";
+export type Bin =
+  | "world-check"
+  | "world-scaffold"
+  | "world-templates"
+  | "world-preflight"
+  | "world-publish"
+  | "world-agents"
+  | "world-motivators";
 
 export function run(bin: Bin, args: string[], env: NodeJS.ProcessEnv = process.env) {
   // Run from an empty temp dir, so a relative path in a test can never write into the repo.

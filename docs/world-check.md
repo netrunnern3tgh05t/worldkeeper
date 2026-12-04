@@ -70,6 +70,8 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `inferred-marker` | A line marks material as inferred or unconfirmed. `line` gives the line. |
 | `lfs-missing-tracking` | `.gitattributes` doesn't track image or 3D file types with Git LFS. See [github.md](github.md). |
 | `ignore-missing-rule` | `.gitignore` doesn't ignore `visual/iterations/` or `.env`. |
+| `settings-missing` | The world has no `world.yaml`. |
+| `settings-invalid` | `world.yaml` isn't valid YAML, or its `generation` isn't `live` or `manual`. |
 
 Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
 

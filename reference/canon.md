@@ -6,6 +6,12 @@ Every canon element is one markdown file in its type's folder. Its frontmatter i
 
 The schema is defined once, in `src/schema.ts`. The scaffolder generates the Templater templates from it, and `world-check` derives its rules from it.
 
+## World files
+
+- `PURPOSE.md`: what the world is for. Its frontmatter fields are listed in `docs/world-check.md`.
+- `world.yaml`: the tool's settings for the world. `generation: live` means the tool calls an image generator; `generation: manual` (the default) means the creator runs prompts by hand.
+- `AGENTS.md`: the rules for agents that make content from the world, written by `world-agents`. Don't edit it by hand.
+
 ## Only confirmed material
 
 Canon holds only what the creator has confirmed. Anything inferred, assumed or still open stays out of canon entirely: it lives in the text of a gap ticket ("I assumed X, confirm?"), never in an element, not even in a comment.

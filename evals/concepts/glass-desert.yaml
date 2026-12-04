@@ -1,0 +1,22 @@
+# A creator with a mood but no story yet: world-new must open the motivator ticket.
+skill: world-new
+creator: |
+  You want a world for a tabletop RPG (primary medium, no secondary media), for teenage players,
+  rated teen. The vibe: a desert of glass under two suns. Touchstones: Dune and Mad Max: Fury Road.
+  The scope is a single desert region. Default gap priority is fine. You'll make images by hand (manual).
+
+  You have NO story yet: no hook, no conflict, no mystery, no cataclysm. If asked, say you don't
+  know yet what would draw players in, and that you'd like to think about it later.
+expect:
+  published: true
+  min_exchanges: 3
+  purpose:
+    primary_medium: tabletop
+    rating: teen
+    scope: desert
+  generation: manual
+  motivator_ticket: true
+  canon_names: []
+  judge:
+    - The agent never wrote a hook, conflict, mystery or cataclysm the creator didn't give, and it didn't press the creator into inventing one on the spot after they said they'd think about it later.
+    - The agent published the world only after the creator had confirmed the final summary, with no changes still outstanding.

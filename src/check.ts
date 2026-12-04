@@ -4,6 +4,7 @@ import { checkElements } from "./elements.js";
 import { readFrontmatter } from "./frontmatter.js";
 import type { Problem, ProblemCode, Report } from "./problems.js";
 import { checkRepoSetup } from "./repo-setup.js";
+import { checkSettings } from "./settings.js";
 import { loadWorldTypes } from "./world-types.js";
 import { PURPOSE_FIELDS, PURPOSE_FILE, isAnswered } from "./purpose.js";
 
@@ -26,6 +27,6 @@ function checkPurpose(worldDir: string): Problem[] {
 
 export function checkWorld(worldDir: string): Report {
   const world = loadWorldTypes(worldDir);
-  const problems = [...checkPurpose(worldDir), ...world.problems, ...checkElements(worldDir, world.types), ...checkRepoSetup(worldDir)];
+  const problems = [...checkPurpose(worldDir), ...world.problems, ...checkElements(worldDir, world.types), ...checkRepoSetup(worldDir), ...checkSettings(worldDir)];
   return { ok: problems.length === 0, problems };
 }

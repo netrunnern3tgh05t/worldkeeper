@@ -17,7 +17,9 @@ export type ProblemCode =
   | "sparks-not-last"
   | "inferred-marker"
   | "lfs-missing-tracking"
-  | "ignore-missing-rule";
+  | "ignore-missing-rule"
+  | "settings-missing"
+  | "settings-invalid";
 
 export interface Problem {
   /** Stable identifier of the defect class. */

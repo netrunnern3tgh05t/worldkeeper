@@ -10,7 +10,9 @@
     "world-scaffold": "dist/cli/world-scaffold.js",
     "world-templates": "dist/cli/world-templates.js",
     "world-preflight": "dist/cli/world-preflight.js",
-    "world-publish": "dist/cli/world-publish.js"
+    "world-publish": "dist/cli/world-publish.js",
+    "world-agents": "dist/cli/world-agents.js",
+    "world-motivators": "dist/cli/world-motivators.js"
   },
   "files": [
     "dist"
@@ -19,11 +21,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepare": "npm run build",
     "test": "npm run build && vitest run",
-    "test:github": "npm run build && WORLD_GITHUB_TESTS=1 vitest run tests/github.test.ts"
+    "test:github": "npm run build && WORLD_GITHUB_TESTS=1 vitest run tests/github.test.ts",
+    "eval": "npm run build && node dist/eval/run.js"
   },
   "dependencies": {
     "yaml": "^2.9.1"

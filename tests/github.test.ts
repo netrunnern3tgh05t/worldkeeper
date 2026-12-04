@@ -84,6 +84,23 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     expect(run("world-preflight", [world]).status).toBe(0);
   }, 120_000);
 
+  it("world-motivators --open-ticket opens the motivator gap ticket once", () => {
+    const first = run("world-motivators", [world, "--open-ticket", "--json"]);
+    expect(first.status).toBe(1);
+    const url = JSON.parse(first.stdout).ticket;
+    expect(url).toMatch(/\/issues\/1$/);
+    // GitHub's issue listing catches up a moment after a create; wait for it, as a later run would.
+    for (let i = 0; i < 30 && gh("api", `repos/${repo}/issues?state=open`, "--jq", "length") === "0"; i++) {
+      execFileSync("sleep", ["1"]);
+    }
+    expect(JSON.parse(run("world-motivators", [world, "--open-ticket", "--json"]).stdout).ticket).toBe(url);
+
+    const issues = JSON.parse(gh("issue", "list", "--repo", repo, "--state", "all", "--json", "title,labels"));
+    expect(issues).toEqual([
+      { title: "What makes this world worth exploring?", labels: [expect.objectContaining({ name: "gap" })] },
+    ]);
+  }, 60_000);
+
   it("world-preflight says when it can't read a repo's labels, rather than calling them missing", () => {
     const orphan = copyFixture("world-valid");
     git(orphan, "init", "-q");
