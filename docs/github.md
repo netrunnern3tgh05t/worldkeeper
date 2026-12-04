@@ -65,6 +65,7 @@ The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/git
 | ----- | ------- |
 | `gap` | A question canon needs answered. |
 | `continuity` | An answer that contradicts canon. |
+| `primary` | A gap the primary medium needs answered: first on the agenda after `continuity`. See [reference/gaps.md](../reference/gaps.md). |
 
 ## Git LFS and ignored files
 

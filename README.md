@@ -17,7 +17,7 @@ The package provides these commands:
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 
 The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, and `world-check` validates one. Agent roles (in `agents/`) are plain markdown that skills run as subagents: so far, the `continuity-reviewer`, which reviews every write to canon before it is committed.
-- `world-check [world-dir] [--json]` validates a world repo, with readable or machine-readable output.
+- `world-check [world-dir] [--fix] [--json]` validates a world repo, with readable or machine-readable output; `--fix` first repairs what is mechanical. `world-check gaps [world-dir]` lists the gap candidates.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:
 

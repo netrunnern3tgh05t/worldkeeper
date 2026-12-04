@@ -78,6 +78,38 @@ Missing `narrator`, `reliability` or `truth` on a text is reported as `element-m
 
 The rules are described in [reference/canon.md](../reference/canon.md).
 
+## Gap candidates (`gaps`)
+
+```sh
+world-check gaps [world-dir] [--json]
+```
+
+Lists the places canon leaves open, each with the reason it might need a gap issue. Which become issues is a judgement, made by the rules in [reference/gaps.md](../reference/gaps.md). It exits 0 (2 on a usage error), and warns on stderr when the folder has no `PURPOSE.md`. For a world folder named `gaps`, write `./gaps`.
+
+With `--json`, stdout holds `{ "candidates": [...] }`, for example:
+
+```json
+{
+  "id": "places/Greyhaven.md#Defences",
+  "reason": "hook-dependency",
+  "file": "places/Greyhaven.md",
+  "heading": "Defences",
+  "line": 20,
+  "hooks": ["story/The Broken Treaty.md"],
+  "referenced_by": ["story/The Broken Treaty.md"]
+}
+```
+
+- `id`: stable across runs while the file, heading or question stays the same: `<file>#<heading>` (a heading repeated in one file gets ` (2)`, ` (3)`...), `<file>#spark:<question>`, or `link:<name>` (the missing note's name, lower-cased). Gap issues carry it, so a candidate is never ticketed twice.
+- `reason`:
+  - `empty-heading`: a `##` (or deeper) heading in an element with nothing under it. Blank lines, comments (`%% %%`, `<!-- -->`), code blocks, thematic breaks and the sparks callout aren't something; text, a secret callout or a filled sub-heading are. A section ends at the next heading of its level or higher, `#` included.
+  - `hook-dependency`: an empty heading a story motivator (hook, conflict, mystery, cataclysm) depends on: one of its own, or one it links to (`[[Greyhaven#Defences]]`). A plain link to an element doesn't make all its headings dependencies. `hooks` names the motivators.
+  - `dangling-link`: a wikilink (body or frontmatter) to a note that doesn't exist, one candidate per missing note, with `target` and no `file`. Links in inline code and `![[embeds]]` don't count. `hooks` names the motivators that make the link.
+  - `spark`: a question in an element's sparks callout, with `question`. A motivator's sparks have the motivator in `hooks`.
+- `referenced_by`: the other elements that link to this heading specifically (`[[Greyhaven#History]]`), or to the missing note. A plain link to the element doesn't count, or every heading of a linked element would be a candidate.
+
+Candidates come file by file in line order (headings and sparks), then the dangling links by name.
+
 ## Autofix (`--fix`)
 
 `--fix` first repairs element frontmatter where exactly one repair is possible, then checks as usual. The repairs:

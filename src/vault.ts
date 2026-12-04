@@ -48,6 +48,20 @@ export class LinkResolver {
   }
 
   /**
+   * The note a link target points at, or undefined. With several matches, as Obsidian does: one in
+   * the linking note's own folder, else the shortest path. Only notes (.md); `resolves` covers any file.
+   */
+  resolve(target: string, from?: string): string | undefined {
+    const wanted = target.toLowerCase().replace(/^\/+/, "").replace(/\.md$/, "");
+    const matches = this.notes.filter((file) => {
+      const p = file.toLowerCase().slice(0, -3);
+      return p === wanted || p.endsWith(`/${wanted}`);
+    });
+    const folder = from?.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "";
+    return matches.find((m) => from !== undefined && m.startsWith(folder) && !m.slice(folder.length).includes("/")) ?? matches.sort((a, b) => a.length - b.length)[0];
+  }
+
+  /**
    * The notes a link could have meant: those whose name matches the target's last path segment,
    * ignoring letter case, spaces and punctuation ("Grey-haven" and "greyhaven" both mean Greyhaven).
    */

@@ -49,7 +49,7 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
 
     expect(JSON.parse(gh("repo", "view", repo, "--json", "visibility")).visibility).toBe("PRIVATE");
     const labels = JSON.parse(gh("label", "list", "--repo", repo, "--json", "name")).map((l: { name: string }) => l.name);
-    expect(labels).toEqual(expect.arrayContaining(["gap", "continuity"]));
+    expect(labels).toEqual(expect.arrayContaining(["gap", "continuity", "primary"]));
     expect(gh("api", `repos/${repo}/commits`, "--jq", "length")).toBe("1");
     expect(git(world, "rev-parse", "--abbrev-ref", "@{u}")).toBe("origin/main");
     expect(git(world, "rev-parse", "@{u}")).toBe(git(world, "rev-parse", "HEAD"));

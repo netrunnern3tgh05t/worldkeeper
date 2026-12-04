@@ -12,6 +12,7 @@ export interface WorldLabel {
 export const WORLD_LABELS: readonly WorldLabel[] = [
   { name: "gap", color: "fbca04", description: "A question canon needs answered" },
   { name: "continuity", color: "d93f0b", description: "An answer that contradicts canon" },
+  { name: "primary", color: "0e8a16", description: "A gap the primary medium needs answered" },
 ];
 
 /** Whether the world folder is the top of its own git repo, not a folder inside some other repo. */
