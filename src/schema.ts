@@ -4,7 +4,7 @@
  * Templater templates from it and world-check derives its rules from it.
  *
  * The built-in types live here. A world adds its own types, or subtypes for a
- * built-in type, in `_schema/types.yaml` (see docs/canon-schema.md).
+ * built-in type, in `_schema/types.yaml` (see reference/canon.md).
  */
 
 export interface SubtypeDef {
@@ -19,10 +19,12 @@ export interface TypeDef {
   /** The canon folder holding this type's elements. */
   folder: string;
   subtypes: SubtypeDef[];
+  /** Frontmatter fields only this type has, on top of ELEMENT_FIELDS. */
+  fields?: FieldDef[];
 }
 
 /** How a frontmatter field's value must be shaped. See FIELD_KINDS in elements.ts. */
-export type FieldKind = "text" | "wikilink" | "wikilinks" | "tags";
+export type FieldKind = "text" | "wikilink" | "wikilinks" | "tags" | "choice";
 
 export interface FieldDef {
   key: string;
@@ -30,6 +32,8 @@ export interface FieldDef {
   required: boolean;
   /** What the field holds, for templates and docs. */
   description: string;
+  /** For a "choice" field: the values allowed. YAML reads true and false as booleans. */
+  choices?: readonly (string | boolean)[];
 }
 
 /**
@@ -45,6 +49,12 @@ export const ELEMENT_FIELDS: readonly FieldDef[] = [
   { key: "related", kind: "wikilinks", required: false, description: "Other related elements, as wikilinks." },
   { key: "tags", kind: "tags", required: false, description: "Free tags: one, or a list." },
 ];
+
+/** Every frontmatter field of an element of `type`: the shared fields, with the type's own after `subtype`. */
+export function elementFields(type: TypeDef): FieldDef[] {
+  const afterSubtype = ELEMENT_FIELDS.findIndex((f) => f.key === "subtype") + 1;
+  return [...ELEMENT_FIELDS.slice(0, afterSubtype), ...(type.fields ?? []), ...ELEMENT_FIELDS.slice(afterSubtype)];
+}
 
 /** Canon folders that hold no elements: visual/ holds the visual style bible. */
 export const NON_ELEMENT_CANON_FOLDERS: readonly string[] = ["visual"];
@@ -133,5 +143,16 @@ export const BUILT_IN_TYPES: readonly TypeDef[] = [
     type: "text",
     folder: "texts",
     subtypes: [sub("artifact", ["The Text", "Context", "Circulation"])],
+    fields: [
+      { key: "narrator", kind: "text", required: true, description: "Who tells or wrote the text, in the world." },
+      {
+        key: "reliability",
+        kind: "choice",
+        choices: [true, "partial", false],
+        required: true,
+        description: "How true it is: true, partial or false.",
+      },
+      { key: "truth", kind: "wikilink", required: true, description: "The element whose secret holds the truth, as a wikilink." },
+    ],
   },
 ];

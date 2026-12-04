@@ -44,13 +44,23 @@ describe("Templater templates", () => {
     expect(settlement).not.toMatch(/^## Habitat$/m);
   });
 
-  it("produces valid canon when every template is applied in its folder", () => {
+  it("produces valid canon when every template is applied in its folder, once a text's own fields are filled", () => {
     const dir = scaffoldedWorld();
     for (const { file, folder } of expected) {
       const template = readFileSync(join(dir, "_templates", file), "utf8");
       writeFileSync(join(dir, folder, `New ${file}`), render(template, `New ${file.replace(".md", "")}`));
     }
-    expect(checkJson(dir).report).toEqual({ ok: true, problems: [] });
+    // A text's narrator, reliability and truth can't be guessed: the creator fills them in.
+    const problems = checkJson(dir).report.problems.map((p: { code: string; file: string; field: string }) => [
+      p.code,
+      p.file,
+      p.field,
+    ]);
+    expect(problems).toEqual([
+      ["element-missing-field", "texts/New text-artifact.md", "narrator"],
+      ["element-missing-field", "texts/New text-artifact.md", "reliability"],
+      ["element-missing-field", "texts/New text-artifact.md", "truth"],
+    ]);
   });
 
   it("configures Templater to read templates from _templates", () => {
@@ -71,4 +81,12 @@ it("adds Templater to an existing community plugin list without dropping other p
   run("world-scaffold", [dir]);
   const plugins = JSON.parse(readFileSync(join(dir, ".obsidian", "community-plugins.json"), "utf8"));
   expect(plugins.sort()).toEqual(["dataview", "templater-obsidian"]);
+});
+
+it("ends each template with a sparks callout and shows a secret callout as a hidden example", () => {
+  const settlement = readFileSync(join(scaffoldedWorld(), "_templates", "place-settlement.md"), "utf8");
+  expect(settlement).toMatch(/> \[!sparks\][^]*$/);
+  expect(settlement.trimEnd().split("\n").at(-1)).toMatch(/^>/);
+  // The example secret sits inside an Obsidian comment, so a new note never holds a fake secret.
+  expect(settlement).toMatch(/%%[^%]*> \[!secret\] audience: gm[^%]*%%/);
 });

@@ -8,8 +8,10 @@ export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const fixture = (name: string) => join(repoRoot, "tests", "fixtures", name);
 
 export function run(bin: "world-check" | "world-scaffold" | "world-templates", args: string[]) {
+  // Run from an empty temp dir, so a relative path in a test can never write into the repo.
   const result = spawnSync(process.execPath, [join(repoRoot, "dist", "cli", `${bin}.js`), ...args], {
     encoding: "utf8",
+    cwd: tempDir(),
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
@@ -36,8 +38,8 @@ export function brokenWorld(defect: string) {
   return dir;
 }
 
-export const codesAndFiles = (report: { problems: { code: string; file: string; field?: string }[] }) =>
-  report.problems.map((p) => ({ code: p.code, file: p.file, field: p.field }));
+export const codesAndFiles = (report: { problems: { code: string; file: string; field?: string; line?: number }[] }) =>
+  report.problems.map((p) => ({ code: p.code, file: p.file, field: p.field, line: p.line }));
 
 /** A copy of world-valid with the given fixture overlays copied over it, in order. */
 export function worldWith(...overlays: string[]) {

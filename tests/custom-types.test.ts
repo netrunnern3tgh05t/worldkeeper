@@ -12,7 +12,7 @@ describe("world-defined types", () => {
     const dir = worldWith("custom-types");
     writeFileSync(
       join(dir, "places", "Shipyard.md"),
-      "---\nname: Shipyard\ntype: place\nsubtype: ship\n---\n",
+      "---\nname: Shipyard\ntype: place\nsubtype: ship\n---\n\n> [!sparks]\n> - Who works here?\n",
     );
     expect(codesAndFiles(checkJson(dir).report)).toEqual([
       { code: "element-unknown-subtype", file: "places/Shipyard.md", field: "subtype" },

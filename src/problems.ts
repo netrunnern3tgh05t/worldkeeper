@@ -9,7 +9,13 @@ export type ProblemCode =
   | "element-invalid-field"
   | "element-wrong-type"
   | "element-unknown-subtype"
-  | "element-unresolved-link";
+  | "element-unresolved-link"
+  | "secret-malformed"
+  | "secret-missing-audience"
+  | "secret-unknown-audience"
+  | "sparks-missing"
+  | "sparks-not-last"
+  | "inferred-marker";
 
 export interface Problem {
   /** Stable identifier of the defect class. */
@@ -18,6 +24,8 @@ export interface Problem {
   file: string;
   /** The field at fault, when the problem is about one field. */
   field?: string;
+  /** The 1-based line in `file`, when the problem is at one line. */
+  line?: number;
   /** Human-readable explanation. */
   message: string;
 }
@@ -29,3 +37,11 @@ export interface Report {
 
 /** One readable line per problem, as the CLIs print them. */
 export const formatProblem = (p: Problem) => `  [${p.code}] ${p.message}`;
+
+/** A problem at one line of a file. */
+export const problemAt = (code: ProblemCode, file: string, line: number, message: string): Problem => ({
+  code,
+  file,
+  line,
+  message: `${file}:${line}: ${message}`,
+});

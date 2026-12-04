@@ -40,6 +40,7 @@ With `--json`, stdout holds exactly one JSON object:
 - `problems[].code`: a stable identifier of the defect class. Branch on this, not on `message`.
 - `problems[].file`: the path relative to the world repo root, with `/` separators.
 - `problems[].field`: the field at fault, present only when the problem is about one field.
+- `problems[].line`: the 1-based line in `file`, present only when the problem is at one line.
 - `problems[].message`: a human-readable explanation. Its wording may change between releases.
 
 New codes and new optional keys may be added in later releases. Consumers should ignore what they don't recognise.
@@ -61,7 +62,16 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `element-unknown-subtype` | `subtype` isn't one of the type's subtypes. |
 | `element-unresolved-link` | `parent` or a `related` link points at a file that doesn't exist. `field` names which. |
 
-The element rules are described in [canon-schema.md](canon-schema.md).
+| `secret-malformed` | A secret callout can't be read, is empty, or `[!secret]` appears outside a callout header. `line` gives the line. |
+| `secret-missing-audience` | A secret callout has no `audience:`. |
+| `secret-unknown-audience` | A secret's audience isn't `gm`, `players` or `reader-after-<point>`. |
+| `sparks-missing` | An element has no `> [!sparks]` callout. |
+| `sparks-not-last` | Something follows an element's sparks callout. |
+| `inferred-marker` | A line marks material as inferred or unconfirmed. `line` gives the line. |
+
+Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
+
+The rules are described in [reference/canon.md](../reference/canon.md).
 
 ## PURPOSE.md required fields
 

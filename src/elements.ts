@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FIELD_KINDS, containsUnquotedWikilink } from "./fields.js";
 import { readFrontmatter } from "./frontmatter.js";
+import { checkMarkers } from "./markers.js";
+import { checkPerspective } from "./perspective.js";
 import type { Problem } from "./problems.js";
-import { ELEMENT_FIELDS, type TypeDef } from "./schema.js";
+import { type TypeDef, elementFields } from "./schema.js";
 import { LinkResolver, listFiles } from "./vault.js";
 
 const isEmpty = (v: unknown) => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
@@ -19,14 +21,14 @@ function checkElement(file: string, markdown: string, type: TypeDef, links: Link
     problems.push({ code, file, field, message: `${file}: ${message}` });
 
   const wellShaped = new Set<string>();
-  for (const field of ELEMENT_FIELDS) {
+  for (const field of elementFields(type)) {
     const value = fields[field.key];
     const kind = FIELD_KINDS[field.kind];
     if (isEmpty(value)) {
       if (field.required) problem("element-missing-field", field.key, `missing "${field.key}": ${field.description}`);
-    } else if (!kind.accepts(value)) {
+    } else if (!kind.accepts(value, field)) {
       const quote = containsUnquotedWikilink(value) ? " Wikilinks must be quoted in YAML." : "";
-      problem("element-invalid-field", field.key, `"${field.key}" must be ${kind.hint}.${quote}`);
+      problem("element-invalid-field", field.key, `"${field.key}" must be ${kind.hint(field)}.${quote}`);
     } else {
       wellShaped.add(field.key);
       for (const target of kind.links(value)) {
@@ -44,7 +46,7 @@ function checkElement(file: string, markdown: string, type: TypeDef, links: Link
     const known = type.subtypes.map((s) => s.name).join(", ");
     problem("element-unknown-subtype", "subtype", `unknown ${type.type} subtype "${fields.subtype}". Known: ${known}.`);
   }
-  return problems;
+  return [...problems, ...checkPerspective(file, markdown), ...checkMarkers(file, markdown, fields)];
 }
 
 /** Check every element in the world's type folders against the schema. */

@@ -22,7 +22,7 @@ npx --package /path/to/clone world-check <world-dir> --json
 
 Once it is published, `npx --package worldbuilding-tool world-check` will work the same way.
 
-`world-check`'s output format is documented in [docs/world-check.md](docs/world-check.md), and the canon schema in [docs/canon-schema.md](docs/canon-schema.md).
+`world-check`'s output format is documented in [docs/world-check.md](docs/world-check.md), and the canon conventions (schema, secrets, sparks, texts) in [reference/canon.md](reference/canon.md).
 
 ## Development
 
