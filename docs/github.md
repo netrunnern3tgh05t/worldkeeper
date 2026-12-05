@@ -113,3 +113,17 @@ The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/git
 - Git LFS installed.
 
 `npm test` runs everything else, offline, and skips these.
+
+## Sessions: world-session-start, world-commit --session
+
+```
+world-session-start [world-dir] [--json]
+```
+
+Starts the session log for the creator's today, `sessions/<YYYY-MM-DD>.md` (`-2`, `-3`... for later sessions that day), and prints its path. Its stamp line records the continuity conflicts open on GitHub as the session starts, each with how many times it has been raised. Session logs record how canon was decided; they aren't canon, `world-check` doesn't read them, and no type may use `sessions/`.
+
+```
+world-commit [world-dir] --session <log> [--issues 3,5] [--json]
+```
+
+A session's one commit, holding canon and the log, with the trailer `World-Tool: session` (so the next sync doesn't take the session's work for hand edits). Its issues were answered live, so they need no comment from the creator, but the log must cite each as `#N` (else `commit-no-answer`). Each gets a comment linking the session log and the commit, and is closed. A continuity conflict open when the session started may be settled in it; one raised during the session, or raised again on the same issue, is refused, `commit-unresolved-conflict`. A log that isn't directly in `sessions/` or wasn't started by `world-session-start` is refused, `commit-session-invalid`.

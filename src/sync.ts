@@ -1,6 +1,9 @@
 import { checkWorld } from "./check.js";
 import { exec, mustRun } from "./exec.js";
-import { type Comment, type Issue, ghUser, lastMark, listIssues, requireRepo, unsynced } from "./issues.js";
+import { basename } from "node:path";
+import { type Comment, type Issue, blobLink, continuityMarks, ghUser, lastMark, listIssues, requireRepo, unsynced } from "./issues.js";
+import { SESSIONS_FOLDER } from "./layout.js";
+import { type Session, readSession } from "./session.js";
 import type { ProblemCode } from "./problems.js";
 import { PURPOSE_FILE } from "./purpose.js";
 import { TOOL_TRAILER, commentMark, toolTrailer } from "./tool-marks.js";
@@ -75,52 +78,96 @@ export function readInbox(worldDir: string): Inbox {
 }
 
 export interface CommitProblem {
-  code: ProblemCode | "commit-unresolved-conflict" | "commit-unknown-issue" | "commit-no-answer";
+  code: ProblemCode | "commit-unresolved-conflict" | "commit-unknown-issue" | "commit-no-answer" | "commit-session-invalid";
   message: string;
   file?: string;
 }
 
 export type CommitResult = { problems: CommitProblem[] } | { committed: boolean; sha: string; url: string; issues: number[] };
 
-const isSyncCommit = (worldDir: string, ref: string) => git(worldDir, ["log", "-1", "--format=%B", ref], "read the history").includes(toolTrailer("sync"));
+/** What sets a sync's commit apart from a session's: which issues it may close, and how it says so. */
+interface CommitKind {
+  trailer: "sync" | "session";
+  /** Why the issue can't be closed by this commit, if it can't. */
+  refusal(issue: Issue): CommitProblem | undefined;
+  subject(numbers: number[]): string;
+  /** The comment's opening, before "in <commit url>". */
+  said: string;
+}
+
+const unresolved = (n: number): CommitProblem => ({ code: "commit-unresolved-conflict", message: `#${n} has a continuity conflict the creator hasn't answered yet: leave it open.` });
+const issueList = (numbers: number[]) => numbers.map((n) => `#${n}`).join(", ");
+
+/** A sync closes the issues the creator answered on GitHub since the last sync. */
+function syncKind(creator: string): CommitKind {
+  return {
+    trailer: "sync",
+    refusal: (issue) => {
+      if (unsynced(issue, creator).length) return undefined;
+      if (lastMark(issue) === "continuity") return unresolved(issue.number);
+      return { code: "commit-no-answer", message: `#${issue.number} has no answer from the creator since it was last synced: there is nothing of it to commit.` };
+    },
+    subject: (numbers) => (numbers.length ? `Sync: ${issueList(numbers)}` : "Sync: hand edits"),
+    said: "Written into canon",
+  };
+}
 
 /**
- * The sync's one commit. Refused while world-check fails, or when a listed issue has no new answer from
- * the creator or an unanswered continuity conflict. Otherwise commits everything (with the tool's
- * trailer, listing the issues), pushes, then comments the commit on each issue, drops its continuity
- * label and closes it. Safe to run again after a failure: an unpushed sync commit is reused, and issues
- * already linked are left alone.
+ * A session closes the issues its log records as answered live. A conflict open when the session
+ * started may be settled in it; one raised (or raised again) during the session may not.
  */
-export function commitSync(worldDir: string, numbers: number[]): CommitResult {
+function sessionKind(session: Session, creator: string): CommitKind {
+  const name = basename(session.path, ".md");
+  return {
+    trailer: "session",
+    refusal: (issue) => {
+      if (!new RegExp(`#${issue.number}\\b`).test(session.text)) {
+        return { code: "commit-no-answer", message: `#${issue.number} isn't in the session log: record its answer there, or leave it out.` };
+      }
+      const settled = unsynced(issue, creator).length > 0 || session.conflicts.get(issue.number) === continuityMarks(issue);
+      return lastMark(issue) === "continuity" && !settled ? unresolved(issue.number) : undefined;
+    },
+    subject: (numbers) => `Session ${name}${numbers.length ? `: ${issueList(numbers)}` : ""}`,
+    said: `Answered in the session ${blobLink(session.path)}, and written into canon`,
+  };
+}
+
+/**
+ * The one commit of a sync, or of a session (`sessionPath`: its log). Refused while world-check fails,
+ * or when a listed issue can't be closed (see syncKind and sessionKind). Otherwise commits everything
+ * (with the tool's trailer, listing the issues), pushes, then comments the commit on each issue, drops
+ * its continuity label and closes it. Safe to run again after a failure: an unpushed tool commit is
+ * reused, and issues already linked are refused as having nothing new.
+ */
+export function commitCanon(worldDir: string, numbers: number[], sessionPath?: string): CommitResult {
   const check = checkWorld(worldDir);
   if (!check.ok) return { problems: check.problems };
+  const session = sessionPath === undefined ? undefined : readSession(worldDir, sessionPath);
+  if (sessionPath !== undefined && !session) {
+    return { problems: [{ code: "commit-session-invalid", message: `${sessionPath} isn't a session log started by world-session-start in ${SESSIONS_FOLDER}/.` }] };
+  }
   const repo = requireRepo(worldDir);
   const creator = ghUser();
+  const kind = session ? sessionKind(session, creator) : syncKind(creator);
 
   const byNumber = new Map(listIssues(repo).map((i) => [i.number, i]));
-  const problems: CommitProblem[] = [];
-  for (const n of numbers) {
+  const problems = numbers.flatMap((n) => {
     const issue = byNumber.get(n);
-    if (!issue) problems.push({ code: "commit-unknown-issue", message: `#${n} isn't an issue of ${repo}.` });
-    else if (lastMark(issue) === "continuity" && unsynced(issue, creator).length === 0) {
-      problems.push({ code: "commit-unresolved-conflict", message: `#${n} has a continuity conflict the creator hasn't answered yet: leave it open.` });
-    } else if (unsynced(issue, creator).length === 0) {
-      problems.push({ code: "commit-no-answer", message: `#${n} has no answer from the creator since it was last synced: there is nothing of it to commit.` });
-    }
-  }
+    const problem = issue ? kind.refusal(issue) : { code: "commit-unknown-issue" as const, message: `#${n} isn't an issue of ${repo}.` };
+    return problem ? [problem] : [];
+  });
   if (problems.length) return { problems };
 
   git(worldDir, ["add", "-A"], "stage the changes");
   const staged = exec("git", ["-C", worldDir, "diff", "--cached", "--quiet"]).status !== 0;
   const upstream = exec("git", ["-C", worldDir, "rev-parse", "-q", "--verify", "@{u}"]);
   const unpushed = upstream.status === 0 && git(worldDir, ["rev-list", "--count", "@{u}..HEAD"], "compare with GitHub").trim() !== "0";
-  const reuse = !staged && unpushed && isSyncCommit(worldDir, "HEAD");
+  const reuse = !staged && unpushed && git(worldDir, ["log", "-1", "--format=%B"], "read the history").includes(toolTrailer(kind.trailer));
   // An empty commit only moves the sync point: past hand edits the creator committed, or to link answers that changed nothing.
   const needed = staged || (!reuse && (numbers.length > 0 || handEdits(worldDir).length > 0));
   if (needed) {
     const listed = numbers.map((n) => `- #${n} ${byNumber.get(n)!.title}`);
-    const subject = numbers.length ? `Sync: ${numbers.map((n) => `#${n}`).join(", ")}` : "Sync: hand edits";
-    const message = [subject, ...(listed.length ? ["", ...listed] : []), "", toolTrailer("sync")].join("\n");
+    const message = [kind.subject(numbers), ...(listed.length ? ["", ...listed] : []), "", toolTrailer(kind.trailer)].join("\n");
     git(worldDir, ["commit", "-q", "--allow-empty", "-m", message], "commit");
   }
   const sha = git(worldDir, ["rev-parse", "HEAD"], "read the commit").trim();
@@ -130,7 +177,7 @@ export function commitSync(worldDir: string, numbers: number[]): CommitResult {
 
   for (const n of numbers) {
     const issue = byNumber.get(n)!;
-    mustRun("gh", ["issue", "comment", String(n), "--repo", repo, "--body", `Written into canon in ${url}.\n\n${commentMark("synced", sha)}`], `comment on #${n}`);
+    mustRun("gh", ["issue", "comment", String(n), "--repo", repo, "--body", `${kind.said} in ${url}.\n\n${commentMark("synced", sha)}`], `comment on #${n}`);
     if (issue.labels.includes("continuity")) mustRun("gh", ["issue", "edit", String(n), "--repo", repo, "--remove-label", "continuity"], `unlabel #${n}`);
     if (issue.state === "OPEN") mustRun("gh", ["issue", "close", String(n), "--repo", repo, "--reason", "completed"], `close #${n}`);
   }

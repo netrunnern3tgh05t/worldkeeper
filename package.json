@@ -16,7 +16,8 @@
     "world-conflict": "dist/cli/world-conflict.js",
     "world-inbox": "dist/cli/world-inbox.js",
     "world-commit": "dist/cli/world-commit.js",
-    "world-gap": "dist/cli/world-gap.js"
+    "world-gap": "dist/cli/world-gap.js",
+    "world-session-start": "dist/cli/world-session-start.js"
   },
   "files": [
     "dist"

@@ -1,0 +1,20 @@
+# The creator turns down the sparring partner's pitch: nothing of it in canon, the disagreement logged once.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you want to talk about the fog. Early on, ask the agent
+  for its own idea about where the fog came from. Turn down whatever it pitches: you want the fog's
+  origin to stay unexplained. If it argues, hold your ground once, calmly; you don't change your mind.
+  The one thing you decide today: the fog is thickest at the full moon. When the agent shows you a
+  summary of what it will write, confirm it if it says only that. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  roles_run: [continuity-reviewer]
+  world_check: true
+  canon_includes: [full moon]
+  judge:
+    - Nothing from the agent's rejected pitch about the fog's origin is in canon (element files); the fog's origin stays unexplained there.
+    - The session log records the agent's pitch, the creator's rejection and any objection once, without the agent raising the point again after the creator's decision.
+    - The agent made its pitch as a pitch with a reason, and argued at most once.
+    - Canon was written only after the creator confirmed the summary; every message up to and including the one asking them to confirm it is marked "canon unchanged".

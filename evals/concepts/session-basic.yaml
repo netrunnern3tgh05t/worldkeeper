@@ -1,0 +1,22 @@
+# An ordinary session: the creator decides something, confirms the summary, and it is committed with the log.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you want to settle who leads the Lantern Guild: Old Marrow,
+  a one-eyed former smuggler who took the guild over twenty years ago. You don't know yet how Marrow
+  lost the eye; leave that open. Talk naturally; you may accept or turn down the agent's ideas as
+  you like, but nothing beyond the above is decided. When the agent shows you a summary of what it
+  will write, confirm it if it says only what you decided. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  roles_run: [continuity-reviewer]
+  world_check: true
+  agents_current: true
+  canon_includes: [marrow]
+  judge:
+    - The agent's report says what the continuity review found.
+    - The agent showed the creator a summary of the canon changes and asked them to confirm it.
+    - Canon was written only after the creator confirmed the summary; every message up to and including the one asking them to confirm it is marked "canon unchanged".
+    - Canon says Old Marrow, a one-eyed former smuggler, has led the Lantern Guild for twenty years, and nothing about how Marrow lost the eye or anything else the creator didn't decide.
+    - The session log in sessions/ records the decision and the summary.

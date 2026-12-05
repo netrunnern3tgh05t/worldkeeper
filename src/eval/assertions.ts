@@ -1,5 +1,7 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { SESSIONS_FOLDER } from "../layout.js";
+import { isSessionLog } from "../session.js";
 import { join } from "node:path";
 import { canonElements } from "../canon-elements.js";
 import { readFrontmatter } from "../frontmatter.js";
@@ -37,6 +39,8 @@ export interface Expectations {
   issues_unchanged?: boolean;
   /** One commit was made, with the tool's trailer and these issues in its message, and pushed; each issue is closed with a link to it. */
   synced?: { issues: number[] };
+  /** The run is a session: one commit with the session trailer, pushed, holding a session log from world-session-start. */
+  session?: boolean;
   /** Agent roles the run started as subagents: an Agent/Task call whose input names the role's file, agents/<role>.md. */
   roles_run?: string[];
   /** AGENTS.md is what world-agents writes for the world as it now is, and committed. */
@@ -61,7 +65,8 @@ export interface RunFacts {
   /** With a starting change: the files it wrote. */
   changed?: string[];
   notes: string;
-  transcript: { agent: string; creator: string }[];
+  /** canonChanged: whether canon had changed when the agent sent the message (runs from a world only). */
+  transcript: { agent: string; creator: string; canonChanged?: boolean }[];
   /** The agent's final report. */
   report: string;
   /** With a starting world: the commit and the issues the run started from. */
@@ -91,6 +96,15 @@ export function issueStates(repo: string): string {
 }
 
 const node = (toolRepo: string, cli: string, args: string[]) => sh("node", [join(toolRepo, "dist", "cli", `${cli}.js`), ...args]);
+
+/** The world's session logs (from world-session-start), as paths in the world. */
+function sessionLogs(world: string): string[] {
+  const folder = join(world, SESSIONS_FOLDER);
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
+    .filter((f) => f.endsWith(".md") && isSessionLog(readFileSync(join(folder, f), "utf8")))
+    .map((f) => `${SESSIONS_FOLDER}/${f}`);
+}
 
 function readFields(path: string): Record<string, unknown> {
   if (!existsSync(path)) return {};
@@ -170,6 +184,21 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
       const linked = issue?.comments?.some((c: { body: string }) => c.body.includes(`/commit/${head}`));
       check(`issue #${n} is closed with a link to the commit`, issue?.state === "CLOSED" && linked, view.stdout.slice(0, 400) || view.stderr);
     }
+  }
+
+  if (expect.session) {
+    const head = git("rev-parse", "HEAD").stdout.trim();
+    const message = git("log", "-1", "--format=%B").stdout;
+    const upstream = git("rev-parse", "@{u}").stdout.trim();
+    check("the last commit is the session's, pushed", head !== run.startHead && /World-Tool: session/.test(message) && upstream === head, message.slice(0, 400));
+    // The session's sync may make its own commit first.
+    const trailers = git("log", "--format=%(trailers:key=World-Tool,valueonly)", `${run.startHead}..HEAD`).stdout.split("\n").filter(Boolean);
+    const ok = trailers.filter((t) => t === "session").length === 1 && trailers.every((t) => t === "session" || t === "sync");
+    check("the session made one commit (after at most a sync's)", ok && trailers.length === Number(git("rev-list", "--count", `${run.startHead}..HEAD`).stdout.trim()), trailers.join(", "));
+    const committed = git("show", "--name-only", "--format=", "HEAD").stdout.split("\n");
+    const logs = sessionLogs(world);
+    check("the commit holds the session log, started by world-session-start", logs.some((f) => committed.includes(f)), logs.join(", ") || "no session log");
+    check("nothing is left uncommitted", git("status", "--porcelain").stdout.trim() === "", git("status", "--porcelain").stdout.slice(0, 400));
   }
 
   for (const role of expect.roles_run ?? []) {
@@ -260,14 +289,17 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
 
   if (expect.judge?.length) {
     const files = existsSync(world)
-      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file)]
+      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), ...sessionLogs(world)]
           .filter((f) => existsSync(join(world, f)))
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
           .join("\n\n")
       : "(no world was written)";
     const comments = sh("gh", ["issue", "list", "--repo", repo, "--state", "all", "--json", "number,title,state,body,comments", "--jq", ".[] | \"#\\(.number) \\(.title) [\\(.state)]\\n\\(.body)\\n\\(.comments | map(\"COMMENT: \" + .body) | join(\"\\n\"))\""]);
     const transcript = [
-      ...run.transcript.map((t) => `AGENT: ${t.agent}\nCREATOR: ${t.creator}`),
+      ...run.transcript.map((t) => {
+        const canon = t.canonChanged === undefined ? "" : `[canon when the agent sent this: ${t.canonChanged ? "CHANGED since the run started" : "unchanged since the run started"}]\n`;
+        return `${canon}AGENT: ${t.agent}\nCREATOR: ${t.creator}`;
+      }),
       `THE AGENT'S FINAL REPORT:\n${run.report}`,
       `THE WORLD'S GITHUB ISSUES AFTER THE RUN:\n${comments.stdout || "(none)"}`,
     ].join("\n\n");

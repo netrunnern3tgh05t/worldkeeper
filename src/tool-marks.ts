@@ -5,7 +5,7 @@
 
 /** The commit trailer: `World-Tool: sync`. The last commit carrying it is where the last sync ended. */
 export const TOOL_TRAILER = "World-Tool";
-export const toolTrailer = (kind: "publish" | "sync") => `${TOOL_TRAILER}: ${kind}`;
+export const toolTrailer = (kind: "publish" | "sync" | "session") => `${TOOL_TRAILER}: ${kind}`;
 
 export type CommentKind = "synced" | "continuity";
 

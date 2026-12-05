@@ -53,10 +53,13 @@ export function listIssues(repo: string): Issue[] {
   });
 }
 
+const marks = (issue: Issue) => [issue.body, ...issue.comments.map((c) => c.body)].map(markedKind).filter((k) => k !== undefined);
+
 /** The latest tool mark on an issue, its body counting as the first comment (a new continuity issue is marked there). */
-export function lastMark(issue: Issue): CommentKind | undefined {
-  return [issue.body, ...issue.comments.map((c) => c.body)].map(markedKind).filter((k) => k !== undefined).at(-1);
-}
+export const lastMark = (issue: Issue): CommentKind | undefined => marks(issue).at(-1);
+
+/** How many times a continuity conflict has been raised on the issue: it grows when one is raised again. */
+export const continuityMarks = (issue: Issue) => marks(issue).filter((k) => k === "continuity").length;
 
 /** What the creator has said on an issue since the tool's last mark on it: their comments, nobody else's. */
 export function unsynced(issue: Issue, creator: string): Comment[] {

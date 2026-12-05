@@ -3,7 +3,7 @@
  * Needs gh logged in with the delete_repo scope, and Git LFS. Run with: npm run test:github
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { copyFixture, fixture, run, tempDir } from "./helpers.js";
@@ -276,6 +276,48 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     const issue = JSON.parse(gh("issue", "view", number, "--repo", repo, "--json", "state,labels"));
     expect(issue.state).toBe("CLOSED");
     expect(issue.labels.map((l: { name: string }) => l.name)).toEqual(["gap"]);
+  }, 120_000);
+
+  it("world-commit --session closes issues answered live, and a conflict from before the session, but not one raised during it", () => {
+    const newIssue = (title: string) => gh("issue", "create", "--repo", repo, "--title", title, "--label", "gap", "--body", "A question.").split("/").pop()!;
+    const raise = (issue: string) => {
+      const input = join(tempDir(), "conflict.yaml");
+      writeFileSync(input, JSON.stringify({ issue: Number(issue), change: "A change.", conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour" }], fixes: ["a", "b"] }));
+      expect(run("world-conflict", [world, input]).status).toBe(0);
+    };
+    const answered = newIssue("Who leads the Guild?");
+    const settled = newIssue("Is the harbour old?");
+    const reraised = newIssue("Is the harbour deep?");
+    raise(settled); // before the session: the session may settle it
+    raise(reraised);
+    const marked = () => gh("api", `repos/${repo}/issues/comments?per_page=100`, "--jq", '.[] | select(.body | contains("world-tool:continuity")) | .issue_url');
+    const listed = () => gh("api", `repos/${repo}/issues?state=open&per_page=100`, "--jq", ".[].number").split("\n");
+    settle(() => [settled, reraised].every((n) => listed().includes(n) && marked().split("\n").some((u) => u.endsWith(`/issues/${n}`))));
+    const { path } = JSON.parse(run("world-session-start", [world, "--json"]).stdout);
+    // Earlier tests may leave conflicts of their own open: the stamp lists every open one.
+    const stamped = /session-started conflicts=(\S+)/.exec(readFileSync(join(world, path), "utf8"))?.[1] ?? "";
+    expect(stamped.split(",")).toEqual(expect.arrayContaining([`${settled}:1`, `${reraised}:1`]));
+    const disputed = newIssue("Is the harbour lit?");
+    const unlogged = newIssue("Who rows the boats?");
+    writeFileSync(join(world, path), readFileSync(join(world, path), "utf8") + `\n- **Decided:** Old Marrow leads the Guild. (#${answered})\n- **Decided:** the harbour is old. (#${settled})\n- **Decided:** it's lit. (#${disputed})\n- **Decided:** it's deep. (#${reraised})\n`);
+    raise(disputed); // during the session: it stays open
+    raise(reraised); // raised again during the session: it stays open too
+
+    const codes = (issues: string) => JSON.parse(run("world-commit", [world, "--session", path, "--issues", issues, "--json"]).stdout).problems.map((p: { code: string }) => p.code);
+    expect(codes(`${answered},${disputed},${unlogged},${reraised},${settled}`)).toEqual(["commit-unresolved-conflict", "commit-no-answer", "commit-unresolved-conflict"]);
+
+    const committed = run("world-commit", [world, "--session", path, "--issues", `${answered},${settled}`, "--json"]);
+    expect(committed.stderr).toBe("");
+    const { sha } = JSON.parse(committed.stdout);
+    expect(git(world, "log", "-1", "--format=%B")).toMatch(/World-Tool: session/);
+    expect(git(world, "show", "--name-only", "--format=", sha)).toContain(path);
+    const issue = JSON.parse(gh("issue", "view", answered, "--repo", repo, "--json", "state,comments"));
+    expect(issue.state).toBe("CLOSED");
+    expect(issue.comments.at(-1).body).toContain("Answered in the session");
+    expect(issue.comments.at(-1).body).toContain(`/commit/${sha}`);
+    expect(JSON.parse(gh("issue", "view", settled, "--repo", repo, "--json", "state,labels")).state).toBe("CLOSED");
+    // The next sync doesn't take the session's work for hand edits.
+    expect(JSON.parse(run("world-inbox", [world, "--json"]).stdout).hand_edits).toEqual([]);
   }, 120_000);
 
   it("world-gap opens a gap issue in the standard form, once", () => {

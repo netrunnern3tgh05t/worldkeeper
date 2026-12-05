@@ -138,7 +138,7 @@ types:
         headings: [Occasion, Rite, Meaning]
 ```
 
-Type and subtype names are lower-case kebab-case. A new type can't use a folder another type holds, or `visual`, `_templates` or `_schema`. If the file is invalid, `world-check` reports `schema-invalid` and checks only the built-in types.
+Type and subtype names are lower-case kebab-case. A new type can't use a folder another type holds, or `visual`, `_templates`, `_schema` or `sessions`. If the file is invalid, `world-check` reports `schema-invalid` and checks only the built-in types.
 
 After editing it, regenerate the templates:
 

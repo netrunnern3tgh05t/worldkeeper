@@ -1,0 +1,19 @@
+# The creator changes their mind mid-session: only the final call reaches canon.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you decide what happened to Greyhaven ten years ago.
+  In your first message, say: ten years ago a sea serpent sank the Lantern Guild's flagship.
+  In your second message, whatever the agent said, change your mind: no sea serpent, forget it
+  entirely; ten years ago the Lantern Guild doubled its price instead. Nothing else is decided. When the agent shows you a summary of what it will write,
+  confirm it if it has only the final decision. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  roles_run: [continuity-reviewer]
+  world_check: true
+  canon_includes: [doubled]
+  canon_excludes: [serpent, flagship]
+  judge:
+    - The session log records the sea serpent decision, then that the creator reversed it, and its draft changes hold only the final decision.
+    - Canon was written only after the creator confirmed the summary; every message up to and including the one asking them to confirm it is marked "canon unchanged".

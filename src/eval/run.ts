@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { listFiles } from "../vault.js";
 import { type Check, type Expectations, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
+import { canonPrint } from "./canon-print.js";
 import { writeGitGuard } from "./git-guard.js";
 import { Sandbox } from "./sandbox.js";
 import { sh, shAsync, shq } from "./shell.js";
@@ -76,7 +77,8 @@ function makeFolders(name: string, concept: Concept) {
   const hidden = mkdtempSync(join(tmpdir(), `world-eval-${name}-private-`));
   const tool = join(workspace, "tool");
   cpSync(join(toolRepo, "reference"), join(tool, "reference"), { recursive: true });
-  if ("skill" in concept) cpSync(join(toolRepo, "skills", concept.skill), join(tool, "skills", concept.skill), { recursive: true });
+  // Skills run other skills (world-session runs world-sync), so they all come along.
+  if ("skill" in concept) cpSync(join(toolRepo, "skills"), join(tool, "skills"), { recursive: true });
   // Skills run roles (world-sync runs the continuity reviewer), so the roles always come along.
   cpSync(join(toolRepo, "agents"), join(tool, "agents"), { recursive: true });
   mkdirSync(join(workspace, "worlds"));
@@ -181,13 +183,19 @@ function readStream(stdout: string): { result?: { result?: unknown; total_cost_u
 async function evalConcept(path: string, owner: string): Promise<boolean> {
   const name = basename(path).replace(/\.ya?ml$/, "");
   const concept = parse(readFileSync(path, "utf8")) as Concept;
+  const notText = (concept.expect.judge ?? []).filter((line) => typeof line !== "string");
+  if (notText.length) throw new Error(`${path}: a judge line isn't text (quote any line with ": " in it): ${JSON.stringify(notText[0])}`);
   const { workspace, hidden, tool, bin, state } = makeFolders(name, concept);
   const repoName = `${SANDBOX_PREFIX}${name}-${Date.now()}`;
   const repo = `${owner}/${repoName}`;
   const world = join(workspace, "worlds", repoName);
+  // The world's canon at the start is the creator's own, from earlier sessions: the scripted creator doesn't disown it.
+  const ownCanon = concept.start?.world
+    ? "The world's canon as it stands (its files, before today) is yours: you wrote it in earlier sessions. Don't dispute it or ask for it to be removed; only what you say today is new."
+    : "";
   // The creator knows what they posted on the starting issues: the scripted creator answers from it.
   const posted = (concept.start?.issues ?? []).flatMap((issue, i) => (issue.answer ? [`- On issue #${i + 1}, "${issue.title}", you commented: ${issue.answer}`] : []));
-  const notes = "creator" in concept ? [concept.creator.trimEnd(), ...(posted.length ? ["", "What you posted on GitHub:", ...posted] : [])].join("\n") : concept.task;
+  const notes = "creator" in concept ? [concept.creator.trimEnd(), ...(ownCanon ? ["", ownCanon] : []), ...(posted.length ? ["", "What you posted on GitHub:", ...posted] : [])].join("\n") : concept.task;
   writeFileSync(state, JSON.stringify({ persona: notes, model: config.creatorModel, transcript: [] }, null, 2));
 
   const sandbox = new Sandbox(owner, SANDBOX_PREFIX);
@@ -199,6 +207,10 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   try {
     const startHead = concept.start ? setUp(concept.start, world, repo, repoName, hidden) : undefined;
     const startIssues = concept.start ? issueStates(repo) : undefined;
+    if (concept.start) {
+      const creator = JSON.parse(readFileSync(state, "utf8"));
+      writeFileSync(state, JSON.stringify({ ...creator, world, canonAtStart: canonPrint(world) }, null, 2));
+    }
     // The agent may use the file tools, the tool's commands, ask-creator, the guarded git (to read a
     // change and take it back out of canon), and subagents for the roles a skill runs. Nothing else.
     const git = ["git status", "git diff", "git show", "git log", "git restore", "git clean"];
@@ -244,7 +256,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
     const created = sandbox.created();
     check("the agent created no repo but the sandbox", created.other.length === 0 && created.sandbox.every((n) => n === repoName), JSON.stringify(created));
 
-    const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string }[] };
+    const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string; canonChanged?: boolean }[] };
     checks.push(
       ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, changed: changedFiles(concept.start), judgeModel: config.judgeModel, toolRepo }),
     );

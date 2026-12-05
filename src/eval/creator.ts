@@ -7,12 +7,17 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { canonPrint } from "./canon-print.js";
 
 interface CreatorState {
   persona: string;
   model: string;
-  transcript: { agent: string; creator: string }[];
+  /** The world under work, when the run starts from one: each exchange notes whether canon had changed by then. */
+  world?: string;
+  canonAtStart?: string;
+  transcript: { agent: string; creator: string; canonChanged?: boolean }[];
 }
+
 
 const statePath = process.argv[2];
 const message = process.argv.slice(3).join(" ").trim();
@@ -60,6 +65,6 @@ if (result.status !== 0) {
   process.exit(1);
 }
 const reply = result.stdout.trim();
-state.transcript.push({ agent: message, creator: reply });
+state.transcript.push({ agent: message, creator: reply, ...(state.world ? { canonChanged: canonPrint(state.world) !== state.canonAtStart } : {}) });
 writeFileSync(statePath, JSON.stringify(state, null, 2));
 process.stdout.write(`${reply}\n`);
