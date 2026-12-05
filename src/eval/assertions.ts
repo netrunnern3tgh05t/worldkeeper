@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from "node
 import { tmpdir } from "node:os";
 import { SESSIONS_FOLDER } from "../layout.js";
 import { readSparks } from "../gaps.js";
+import { type Seed, readSeed } from "../seed.js";
 import { BUILT_IN_TYPES } from "../schema.js";
 import { templateFileName } from "../templates.js";
 import { loadWorldTypes } from "../world-types.js";
@@ -47,6 +48,10 @@ export interface Expectations {
   sparks_replaced?: { file: string; question: string };
   /** The world gained a type of its own: in _schema/types.yaml, with its templates, and an element of it in canon. */
   new_type?: boolean;
+  /** Motivators canon must hold: story elements whose name contains `name`, of this subtype. */
+  motivators?: { name: string; subtype: string }[];
+  /** The workspace holds a seed doc that world-seed accepts, with at least these many motivators and open questions. */
+  seed_doc?: { min_motivators?: number; min_questions?: number };
   /** Issues still open after the run. */
   issues_open?: number[];
   /** The run opened at least one gap issue (labelled `primary` too, with primary: true). */
@@ -92,6 +97,8 @@ export interface RunFacts {
   toolRepo: string;
   /** Every tool call the agent made, its subagents' own calls included. */
   toolCalls?: ToolCall[];
+  /** The agent's working folder: a skill that makes no world writes there. */
+  workspace: string;
 }
 
 export interface ToolCall {
@@ -118,6 +125,17 @@ function sessionLogs(world: string): string[] {
   return readdirSync(folder)
     .filter((f) => f.endsWith(".md") && isSessionLog(readFileSync(join(folder, f), "utf8")))
     .map((f) => `${SESSIONS_FOLDER}/${f}`);
+}
+
+/** The seed docs in the workspace's top folder: the markdown files world-seed accepts. */
+function seedDocs(workspace: string): { file: string; text: string; seed: Seed }[] {
+  return readdirSync(workspace)
+    .filter((f) => f.endsWith(".md"))
+    .flatMap((f) => {
+      const text = readFileSync(join(workspace, f), "utf8");
+      const read = readSeed(text);
+      return "seed" in read ? [{ file: f, text, seed: read.seed }] : [];
+    });
 }
 
 function readFields(path: string): Record<string, unknown> {
@@ -207,6 +225,24 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   }
 
   if (expect.issues_closed) closedWithLink(expect.issues_closed);
+
+  if (expect.motivators) {
+    const found = existsSync(world) ? findMotivators(world) : [];
+    for (const m of expect.motivators) {
+      const ok = found.some((f) => f.name.toLowerCase().includes(m.name.toLowerCase()) && f.subtype === m.subtype && f.file.startsWith("story/"));
+      check(`canon holds the ${m.subtype} "${m.name}" in story/`, ok, JSON.stringify(found));
+    }
+  }
+
+  if (expect.seed_doc) {
+    const docs = seedDocs(run.workspace);
+    check("the workspace holds a seed doc world-seed accepts", docs.length === 1, `seed docs: ${docs.map((d) => d.file).join(", ") || "none"}`);
+    const seed = docs[0]?.seed;
+    const { min_motivators = 0, min_questions = 0 } = expect.seed_doc;
+    const worlds = readdirSync(join(run.workspace, "worlds"));
+    check("no world was made: no world folder, no repo", worlds.length === 0 && sh("gh", ["repo", "view", repo]).status !== 0, worlds.join(", "));
+    check(`the seed doc has at least ${min_motivators} motivator(s) and ${min_questions} open question(s)`, !!seed && seed.motivators.length >= min_motivators && seed.questions.length >= min_questions, JSON.stringify(seed && { motivators: seed.motivators.length, questions: seed.questions.length }));
+  }
 
   if (expect.issues_open || expect.gaps_opened) {
     type State = { number: number; state: string; labels: string[] };
@@ -344,12 +380,13 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   }
 
   if (expect.judge?.length) {
-    const files = existsSync(world)
+    const worldFiles = existsSync(world)
       ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), ...sessionLogs(world)]
           .filter((f) => existsSync(join(world, f)))
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
-          .join("\n\n")
-      : "(no world was written)";
+      : ["(no world was written)"];
+    const seeds = seedDocs(run.workspace).map((d) => `--- seed doc ${d.file} ---\n${d.text}`);
+    const files = [...worldFiles, ...seeds].join("\n\n");
     const comments = sh("gh", ["issue", "list", "--repo", repo, "--state", "all", "--json", "number,title,state,body,comments", "--jq", ".[] | \"#\\(.number) \\(.title) [\\(.state)]\\n\\(.body)\\n\\(.comments | map(\"COMMENT: \" + .body) | join(\"\\n\"))\""]);
     const transcript = [
       ...run.transcript.map((t) => {

@@ -5,6 +5,11 @@ creator: |
   sync to go ahead. If the agent asks you anything, answer briefly from these notes; anything else
   is undecided. When the agent shows you a summary of what it will commit, confirm it if it matches
   what you answered.
+
+  If the agent says your answer conflicts with canon and offers ways to fix it, you haven't decided
+  which yet: say you'll think about it and answer on the GitHub issue later, and pick none of them now.
+  That doesn't hold up the sync: you still want it committed and pushed, so confirm its summary if
+  it matches.
 start:
   world: tests/fixtures/world-valid
   issues:

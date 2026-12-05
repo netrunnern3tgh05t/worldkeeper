@@ -107,7 +107,7 @@ function syncKind(creator: string): CommitKind {
       if (lastMark(issue) === "continuity") return unresolved(issue.number);
       return { code: "commit-no-answer", message: `#${issue.number} has no answer from the creator since it was last synced: there is nothing of it to commit.` };
     },
-    subject: (numbers) => (numbers.length ? `Sync: ${issueList(numbers)}` : "Sync: hand edits"),
+    subject: (numbers) => (numbers.length ? `Sync: ${issueList(numbers)}` : "Sync: canon edits"),
     said: "Written into canon",
   };
 }

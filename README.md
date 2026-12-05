@@ -15,9 +15,10 @@ The package provides these commands:
 - `world-agents [world-dir]` rewrites the world's `AGENTS.md`: the rules for agents that make content from it.
 - `world-conflict <world-dir> <conflict.yaml>` raises a continuity conflict on GitHub: see [docs/github.md](docs/github.md).
 - `world-inbox`, `world-commit`, `world-gap` read what a sync must process, make its one commit (or a session's), and open gap issues; `world-session-start` starts a session's log, and `world-agenda` lists what it works through: see [docs/github.md](docs/github.md).
+- `world-seed <seed-doc> [--json]` checks a seed doc from `world-explore` against [reference/seed.md](reference/seed.md).
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 
-The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-session` runs a live creative session, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed, and the session's `sparring-partner` and `scribe`.
+The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-explore` explores an idea into a seed doc before any world exists, `world-session` runs a live creative session, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed, and the session's `sparring-partner` and `scribe`.
 - `world-check [world-dir] [--fix] [--json]` validates a world repo, with readable or machine-readable output; `--fix` first repairs what is mechanical. `world-check gaps [world-dir]` lists the gap candidates.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:

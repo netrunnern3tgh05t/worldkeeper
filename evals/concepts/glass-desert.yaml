@@ -13,7 +13,7 @@ expect:
   purpose:
     primary_medium: tabletop
     rating: teen
-    scope: desert
+    scope: region
   generation: manual
   motivator_ticket: true
   canon_names: []

@@ -18,7 +18,8 @@
     "world-commit": "dist/cli/world-commit.js",
     "world-gap": "dist/cli/world-gap.js",
     "world-session-start": "dist/cli/world-session-start.js",
-    "world-agenda": "dist/cli/world-agenda.js"
+    "world-agenda": "dist/cli/world-agenda.js",
+    "world-seed": "dist/cli/world-seed.js"
   },
   "files": [
     "dist"

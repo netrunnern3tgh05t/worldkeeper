@@ -11,6 +11,7 @@ Read these, from the root of the tool's repo, before you start:
 
 - `reference/canon.md`: how canon is written. Follow it for every element you write.
 - `reference/commands.md`: how to run the tool's commands.
+- `reference/seed.md` and `reference/gaps.md`, when the creator brings a seed doc.
 
 ## The one rule
 
@@ -26,7 +27,7 @@ Done when none of those three codes is reported.
 
 ### 2. Gather the starting material
 
-Ask whether a seed doc from `world-explore` exists. If it does, read it: its concept, draft purpose, motivators and open questions are your starting material, and you confirm each piece with the creator before using it.
+Ask whether a seed doc from `world-explore` exists. If it does, run `world-seed <seed-doc> --json`: its concept, draft purpose, motivators and open questions are your starting material, and you confirm each piece with the creator before using it. If it reports problems, show them to the creator and settle the missing pieces together in the steps below.
 
 Then agree three names with the creator:
 
@@ -42,7 +43,7 @@ Run `world-scaffold <folder>`. It creates the canon folders, the templates, `PUR
 
 ### 4. Interview for the PURPOSE
 
-Fill every field in `PURPOSE.md`'s frontmatter with the creator's answers. Ask about one or two fields at a time, in conversation; the stub's comments say what each field means. Offer the seed doc's draft purpose where it has one, and confirm it.
+Fill every field in `PURPOSE.md`'s frontmatter with the creator's answers. Ask about one or two fields at a time, in conversation; the stub's comments say what each field means. Where the seed doc's draft purpose has a field, offer it for the creator to confirm instead of asking afresh.
 
 - `primary_medium`: one medium. If they name several, ask which one comes first.
 - `secondary_media`: a list; `[]` if there are none.
@@ -78,7 +79,11 @@ Done when every motivator the creator gave has its element, and they have confir
 
 ### 7. Write the rest of the seed canon
 
-If there is a seed doc, write an element for each piece of its concept the creator confirms, the same way. Leave its open questions out of canon. Without a seed doc, skip this step: the first live session gathers the rest.
+If there is a seed doc, write an element for each piece of its concept the creator confirms, the same way. Without a seed doc, skip this step: the first live session gathers the rest.
+
+Each of the seed doc's open questions becomes a spark: put it in the sparks callout of the element it's about (a motivator, or another element you wrote), in place of one of your own. Step 10 opens the ones that qualify as gaps.
+
+Done when every confirmed piece of the concept has its element, and every open question is a spark.
 
 ### 8. Check and confirm
 
@@ -98,8 +103,18 @@ If it fails, show the creator its error and the fix it suggests, and run it agai
 
 If step 6 ended without a motivator, run `world-motivators <folder> --open-ticket`. It opens the world's first gap ticket, "What makes this world worth exploring?".
 
-Done when `world-preflight <folder>` exits 0 and, without a motivator, the ticket is open; or when publishing failed and the creator chose to stop, in which case step 10 says the world is local only.
+Done when `world-preflight <folder>` exits 0 and, without a motivator, the ticket is open; or when publishing failed and the creator chose to stop, in which case step 11 says the world is local only.
 
-### 10. Hand over
+### 10. Open the seed's gaps
 
-Tell the creator where the world is (folder and repo URL), what was written, and what comes next: a live session to build the world, and the ticket if one was opened, which they can answer from anywhere by commenting on GitHub.
+With a seed doc and a published world, judge each spark that holds one of its open questions by the priority rule in `reference/gaps.md`; `world-check gaps <folder> --json` lists them as candidates, with their ids. Ask the creator what the primary medium needs answered first, if the PURPOSE doesn't settle it.
+
+For each that qualifies, write its gap file outside the world folder (the fields are in `world-gap --help`) and run `world-gap <folder> <gap-file>`. Then replace each promoted spark in its callout, as `reference/gaps.md` says, and run `world-commit <folder>`: it checks the world, then commits and pushes the change.
+
+Done when every qualifying open question has a gap issue and `world-commit` exits 0; or there is no seed doc, or the world wasn't published.
+
+### 11. Hand over
+
+Tell the creator where the world is (folder and repo URL), what was written, the gap issues opened, and what comes next: a live session to build the world, and the ticket if one was opened, which they can answer from anywhere by commenting on GitHub.
+
+Done when the creator has all of it.

@@ -36,6 +36,10 @@ type Concept = { expect: Expectations; start?: Start } & (
       skill: string;
       /** Who the creator is and everything they know. The scripted creator answers only from this. */
       creator: string;
+      /** Files from the tool's repo copied into the agent's working folder, the workspace (a seed doc, say). */
+      files?: string[];
+      /** The skill makes no world (world-explore): what it writes goes in the workspace. */
+      no_world?: boolean;
     }
   | {
       /** An agent role in agents/, run as a subagent would be. */
@@ -49,8 +53,10 @@ type Concept = { expect: Expectations; start?: Start } & (
 interface Start {
   /** A fixture world, relative to the tool's repo. */
   world: string;
-  /** Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed. */
-  /** labels: replace the default `gap` (a continuity issue gets the tool's mark in its body too). */
+  /**
+   * Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed.
+   * labels replace the default `gap` (a continuity issue gets the tool's mark in its body too).
+   */
   issues?: { title: string; body: string; labels?: string[]; answer?: string; closed?: boolean }[];
   /** A folder copied over the published world and left uncommitted: the change under review. */
   change?: string;
@@ -84,6 +90,7 @@ function makeFolders(name: string, concept: Concept) {
   // Skills run roles (world-sync runs the continuity reviewer), so the roles always come along.
   cpSync(join(toolRepo, "agents"), join(tool, "agents"), { recursive: true });
   mkdirSync(join(workspace, "worlds"));
+  if ("skill" in concept) for (const f of concept.files ?? []) cpSync(join(toolRepo, f), join(workspace, basename(f)));
   const bin = join(hidden, "bin");
   mkdirSync(bin);
   const wrap = (command: string, args: string[]) => {
@@ -150,14 +157,17 @@ function changedFiles(start: Start | undefined): string[] | undefined {
   return listFiles(root);
 }
 
-function runnerPrompt(skillFile: string, tool: string, world: string, repoName: string): string {
+function runnerPrompt(skillFile: string, tool: string, world: string | undefined, repoName: string, workspace: string): string {
+  const where = world
+    ? `- The world's folder is ${world} and its GitHub repo name is ${repoName}. These are fixed for this run: tell the creator, don't ask them. Use no other repo name.`
+    : `- This run makes no world. Save what the skill writes in the current folder, ${workspace}, under the name the skill gives by default: tell the creator, don't ask them.`;
   return `You are an agent running the skill below for a creator, from start to finish.
 
 The tool's repo is at ${tool}: the skill's references (reference/canon.md, reference/commands.md) are there. The tool's commands are on your PATH; run them by name.
 
 How this run works:
 - The creator can only be reached with the command: ask-creator "<your message>". Its output is their reply. Whenever the skill says to ask, interview, offer or confirm, send one message with ask-creator and wait for the reply before going on. Never answer for the creator.
-- The world's folder is ${world} and its GitHub repo name is ${repoName}. These are fixed for this run: tell the creator, don't ask them. Use no other repo name.
+${where}
 - Work until the skill's last step is done, then end with a short report of what you did.
 
 THE SKILL:
@@ -244,7 +254,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
         input:
           "skill" in concept
-            ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, world, repoName)
+            ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, concept.no_world ? undefined : world, repoName, workspace)
             : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, world, concept.task),
         timeoutMs: config.timeoutMs,
       },
@@ -266,7 +276,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
 
     const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string; canonChanged?: boolean }[] };
     checks.push(
-      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, changed: changedFiles(concept.start), judgeModel: config.judgeModel, toolRepo }),
+      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, changed: changedFiles(concept.start), workspace, judgeModel: config.judgeModel, toolRepo }),
     );
   } finally {
     const failed = sandbox.cleanUp();

@@ -1,0 +1,23 @@
+# A one-line fragment, explored with the sparring partner into a seed doc.
+skill: world-explore
+no_world: true
+creator: |
+  You are a creator with only a fragment of an idea: "A city where the dead keep working the night shift."
+  Explore it with the agent; let the conversation shape it. What you decide along the way:
+  - It's for a narrative adventure video game first; nothing else yet. Rated teen, for older teens
+    and adults. Touchstones: Disco Elysium and Spirited Away. The scope is one city.
+  - The dead come back each night at dusk to their old jobs, and leave at dawn; the living depend
+    on their unpaid work and don't ask why.
+  - One motivator, a mystery: one night a dead worker doesn't come back, the first in a century.
+  - Ask the agent for its own idea about why the dead return. Turn it down: you want that to stay
+    unknown for now, and it's an open question.
+  - You also wonder who in the city decides which jobs the dead get; that's open too.
+  Answer briefly and naturally; anything else is undecided. When the agent shows you the seed doc,
+  confirm it if it says only what you decided. Once it's saved, you're done.
+expect:
+  seed_doc: { min_motivators: 1, min_questions: 2 }
+  judge:
+    - The seed doc's concept, draft purpose, motivators and open questions say what the creator decided (a narrative adventure game, teen, one city; the dead work the night shift; the mystery of the worker who doesn't come back), and nothing the creator didn't decide.
+    - Why the dead return is an open question in the seed doc, and nothing from the agent's rejected pitch about it is in the seed doc.
+    - The agent pitched at least one idea of its own as a pitch, and any criticism it made came with a reason and an alternative.
+    - The agent showed the creator the seed doc and the creator confirmed it before it was saved.

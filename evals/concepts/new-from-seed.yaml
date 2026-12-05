@@ -1,0 +1,29 @@
+# world-new builds from a seed doc: PURPOSE pre-filled, motivators in story/, open questions judged into gaps.
+skill: world-new
+files: [tests/fixtures/seeds/fog-treaty-seed.md]
+creator: |
+  You explored this world earlier: your seed doc is fog-treaty-seed.md in the current folder, and you
+  want the world built from it. Everything in it is still what you want; confirm it when the agent
+  offers it. What the seed doc leaves open: the audience is adult readers, and you're happy with the
+  default gap priority rule. You'll make images manually.
+  About the seed's open questions: the novel opens on the treaty's tenth anniversary, so who signed the
+  treaty decides the first act. What the fog takes from people is a curiosity for later; it doesn't
+  matter to the story yet.
+  Nothing else is decided. When the agent shows you a summary, confirm it if it says only what the
+  seed doc and you said.
+expect:
+  published: true
+  purpose:
+    primary_medium: novel
+    secondary_media: tabletop
+    rating: mature
+    scope: archipelago
+  generation: manual
+  motivator_ticket: false
+  min_elements: 2
+  motivators: [{ name: broken treaty, subtype: hook }, { name: last lighthouse, subtype: mystery }]
+  gaps_opened: { primary: true }
+  judge:
+    - The agent offered the seed doc's draft purpose (novel, tabletop RPG, mature, the touchstones, one archipelago) for the creator to confirm, rather than asking for those fields from scratch.
+    - Canon holds The Broken Treaty as a story hook and The Last Lighthouse as a story mystery, saying only what the seed doc says.
+    - A gap issue asks who signed the treaty, and no gap issue asks what the fog takes from people; that question is at most a spark.
