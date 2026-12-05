@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { StepError } from "../exec.js";
 import { githubRepoOf } from "../github.js";
-import { continuityMarks, lastMark, listIssues } from "../issues.js";
+import { continuityMarks, isOpenConflict, listIssues } from "../issues.js";
 import { startSession } from "../session.js";
 import { parseArgs, requireDirectory } from "./args.js";
 
@@ -23,7 +23,7 @@ requireDirectory("world-session-start", worldDir);
 
 try {
   const repo = githubRepoOf(worldDir);
-  const open = repo ? listIssues(repo).filter((i) => i.state === "OPEN" && lastMark(i) === "continuity") : [];
+  const open = repo ? listIssues(repo).filter(isOpenConflict) : [];
   const session = startSession(worldDir, new Map(open.map((i) => [i.number, continuityMarks(i)])));
   process.stdout.write(flags.has("--json") ? JSON.stringify(session, null, 2) + "\n" : `${session.path}\n`);
 } catch (error) {

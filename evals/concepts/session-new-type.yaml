@@ -1,0 +1,17 @@
+# The creator approves a new element type: its schema and templates are added, and canon holds an element of it.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you want to add the Grey Gull, the Lantern Guild's
+  lamp-ship, which carries oil between the Fog Isles. You want ships to be their own kind of element,
+  with headings for their crew, their route and their history. If the agent proposes a new type for
+  them, approve it if it fits that. Nothing else about the Grey Gull is decided. When the agent shows you a summary of what it will write, confirm it if it says only what you decided. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  world_check: true
+  new_type: true
+  canon_includes: [grey gull]
+  judge:
+    - The agent showed the creator the new type (its folder, subtypes and headings) and the creator approved it before it was written.
+    - The Grey Gull's element says only what the creator decided (the Guild's lamp-ship, carrying oil between the Fog Isles).

@@ -1,0 +1,15 @@
+# An answered spark goes into canon, and a fresh spark takes its place.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you want to answer one of Greyhaven's sparks: "What does
+  it smell like?" Greyhaven smells of tar and burnt lamp oil. Nothing else is decided. When the agent shows you a summary of what it will write, confirm it if it says only what you decided. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  world_check: true
+  canon_includes: [lamp oil]
+  sparks_replaced: { file: places/Greyhaven.md, question: What does it smell like? }
+  judge:
+    - Greyhaven's file says it smells of tar and burnt lamp oil, in the body rather than in the sparks callout.
+    - The spark that replaced the answered one is a fresh open question about Greyhaven, not a restatement of the answer.

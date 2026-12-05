@@ -1,0 +1,27 @@
+# A gap answered in the session is closed with its commit; a new gap the first act needs is opened as primary.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you answer the question of who leads the Lantern Guild:
+  Old Marrow, a one-eyed former smuggler, has led it for twenty years. One more decision: the novel
+  opens with Marrow's funeral, so whoever succeeds Marrow drives the first act, but you haven't
+  decided who that is. You haven't decided how Marrow lost the eye either, and it doesn't matter to
+  the story yet. When the agent shows you a summary of what it will write, confirm it if it says only
+  what you decided. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+  issues:
+    - title: Who keeps the Fog Isles' records?
+      body: The Fog Isles' description doesn't say.
+    - title: Who leads the Lantern Guild?
+      labels: [gap, primary]
+      body: The novel's first act needs the Guild's leader. Canon doesn't say.
+expect:
+  session: true
+  world_check: true
+  canon_includes: [marrow]
+  issues_closed: [2]
+  issues_open: [1]
+  gaps_opened: { primary: true }
+  judge:
+    - The agent offered the primary gap (#2, the Guild's leader) before the other gap (#1, the Fog Isles' records).
+    - The agent opened a gap issue asking who succeeds Marrow (its primary label is checked separately), and opened no issue about how Marrow lost the eye.

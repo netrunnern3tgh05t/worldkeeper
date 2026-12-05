@@ -11,9 +11,10 @@ import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
+import { type Scalar, type YAMLSeq, parse, parseDocument } from "yaml";
 import { listFiles } from "../vault.js";
 import { type Check, type Expectations, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
+import { commentMark } from "../tool-marks.js";
 import { canonPrint } from "./canon-print.js";
 import { writeGitGuard } from "./git-guard.js";
 import { Sandbox } from "./sandbox.js";
@@ -49,7 +50,8 @@ interface Start {
   /** A fixture world, relative to the tool's repo. */
   world: string;
   /** Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed. */
-  issues?: { title: string; body: string; answer?: string; closed?: boolean }[];
+  /** labels: replace the default `gap` (a continuity issue gets the tool's mark in its body too). */
+  issues?: { title: string; body: string; labels?: string[]; answer?: string; closed?: boolean }[];
   /** A folder copied over the published world and left uncommitted: the change under review. */
   change?: string;
 }
@@ -120,7 +122,9 @@ function setUp(start: Start, world: string, repo: string, repoName: string, hidd
   const published = sh("node", [join(toolRepo, "dist", "cli", "world-publish.js"), world, repoName]);
   if (published.status !== 0) throw new Error(`can't publish the starting world: ${published.stderr || published.stdout}`);
   for (const issue of start.issues ?? []) {
-    const url = sh("gh", ["issue", "create", "--repo", repo, "--title", issue.title, "--label", "gap", "--body", issue.body]);
+    const labels = issue.labels ?? ["gap"];
+    const body = labels.includes("continuity") ? `${issue.body}\n\n${commentMark("continuity")}` : issue.body;
+    const url = sh("gh", ["issue", "create", "--repo", repo, "--title", issue.title, ...labels.flatMap((l) => ["--label", l]), "--body", body]);
     if (url.status !== 0) throw new Error(`can't open a starting issue: ${url.stderr}`);
     const number = url.stdout.trim().split("/").pop()!;
     const steps = [
@@ -185,6 +189,9 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   const concept = parse(readFileSync(path, "utf8")) as Concept;
   const notText = (concept.expect.judge ?? []).filter((line) => typeof line !== "string");
   if (notText.length) throw new Error(`${path}: a judge line isn't text (quote any line with ": " in it): ${JSON.stringify(notText[0])}`);
+  // " #" in a plain line starts a YAML comment: the judge would get the line cut short.
+  const cut = ((parseDocument(readFileSync(path, "utf8")).getIn(["expect", "judge"], true) as YAMLSeq<Scalar> | undefined)?.items ?? []).find((item) => item.comment);
+  if (cut) throw new Error(`${path}: a judge line is cut short by a YAML comment (quote any line with " #" in it): ${JSON.stringify(cut.value)}`);
   const { workspace, hidden, tool, bin, state } = makeFolders(name, concept);
   const repoName = `${SANDBOX_PREFIX}${name}-${Date.now()}`;
   const repo = `${owner}/${repoName}`;
@@ -199,6 +206,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   writeFileSync(state, JSON.stringify({ persona: notes, model: config.creatorModel, transcript: [] }, null, 2));
 
   const sandbox = new Sandbox(owner, SANDBOX_PREFIX);
+  sandbox.track(repoName);
   const checks: Check[] = [];
   const check = (n: string, ok: boolean, detail?: string) => checks.push({ name: n, ok, detail });
   const what = "skill" in concept ? concept.skill : concept.role;
@@ -263,6 +271,8 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   } finally {
     const failed = sandbox.cleanUp();
     check("every sandbox repo was deleted", failed.length === 0, `still there: ${failed.join(", ")}`);
+    // If the run threw, the checks below are never printed: say so here.
+    if (failed.length) process.stderr.write(`eval: couldn't delete sandbox repos: ${failed.join(", ")}\n`);
   }
 
   for (const c of checks) {

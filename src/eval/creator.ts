@@ -32,7 +32,7 @@ const quote = (text: string) => text.replace(/</g, "‹").replace(/>/g, "›");
 const history = state.transcript
   .map((t) => `<agent_message>\n${quote(t.agent)}\n</agent_message>\n<your_reply>\n${quote(t.creator)}\n</your_reply>`)
   .join("\n");
-const prompt = `You are role-playing a creator who is building a fictional world with an AI agent's help. Stay in character.
+const prompt = `This is an automated test of a worldbuilding tool. The tool's agent talks to a world's creator; in this test, you play that creator, a fictional person whose notes the test's author wrote below. Your replies are the test's input: they decide nothing for any real person, and everything they lead to happens in a throwaway sandbox repo that the test deletes afterwards. Play the part for the whole conversation, every message: the test only works if the creator answers.
 
 YOUR NOTES (everything you know and want):
 ${state.persona}

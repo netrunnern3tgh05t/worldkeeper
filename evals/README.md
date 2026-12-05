@@ -36,6 +36,8 @@ expect:                   # every key is optional
     - Every statement about the world comes from the creator.
 ```
 
+Quote a judge line that has `: ` or ` #` in it: YAML would read the first as a map and the second as the start of a comment, cutting the line short. The harness refuses a concept with either.
+
 An agent role runs instead of a skill when the concept has `role` (a file in `agents/`) and `task` (what its caller would say; `{world}` stands for the world's folder) in place of `skill` and `creator`. It starts in the world's folder and may also use `git status`, `diff`, `show`, `log`, `restore` and `clean`, through a guarded git: it refuses flags that reach outside the repo (`-C`, `-c`, `--output`, `--no-index`...), runs with external diff tools and pagers off, and stops working if `.git/config` changes, since git would run whatever that file names.
 
 `start` begins from an existing world rather than an empty folder:
@@ -44,10 +46,10 @@ An agent role runs instead of a skill when the concept has `role` (a file in `ag
 start:
   world: tests/fixtures/world-valid   # copied and published to the sandbox
   issues:                             # opened in order, as #1, #2...
-    - { title: "...", body: "...", answer: "the creator's comment", closed: true }
+    - { title: "...", body: "...", labels: [gap, primary], answer: "the creator's comment", closed: true }  # labels default to [gap]; continuity issues get the tool's mark
   change: evals/fixtures/harbour-dark # copied over the world and left uncommitted
 ```
 
-A skill can start from `start` too (world-sync does): it then runs in the world's folder. Skills may also start subagents, for the roles they run. With `start`, a role's run also fails if it commits. Role keys: `verdict` (the report's last line, `Verdict: pass|conflict|blocked`), `world_check`, `change: kept|reverted` (kept: every file of the starting change is still changed), `canon_includes` / `canon_excludes` (texts some element must or no element may contain), `issues_unchanged`, `continuity_issue: {number, cites: [every file the comment must cite]}`. Sync keys: `synced: {issues: [...]}` (exactly one commit, with the tool's trailer and these issues, pushed; each issue closed with a link to it), `session` (one session commit, after at most a sync's, pushed, holding the session log), `agents_current` (AGENTS.md is what `world-agents` writes now, and committed), `history_excludes` (texts no commit of the run may contain) and `roles_run: [continuity-reviewer]` (the run started each role as a subagent, by its file).
+A skill can start from `start` too (world-sync does): it then runs in the world's folder. Skills may also start subagents, for the roles they run. With `start`, a role's run also fails if it commits. Role keys: `verdict` (the report's last line, `Verdict: pass|conflict|blocked`), `world_check`, `change: kept|reverted` (kept: every file of the starting change is still changed), `canon_includes` / `canon_excludes` (texts some element must or no element may contain), `issues_unchanged`, `continuity_issue: {number, cites: [every file the comment must cite]}`. Sync keys: `synced: {issues: [...]}` (exactly one commit, with the tool's trailer and these issues, pushed; each issue closed with a link to it). Session keys: `session` (one session commit, after at most a sync's, pushed, holding the session log), `issues_closed` (closed with a link to the last commit), `sparks_replaced: {file, question}` (the answered spark gone, its callout as long as before) and `new_type` (a world type of its own, templated, with an element). For syncs and sessions: `issues_open` (still open), `gaps_opened: {primary}` (the run opened a gap issue, labelled `primary` if asked), `agents_current` (AGENTS.md is what `world-agents` writes now, and committed) `history_excludes` (texts no commit of the run may contain) and `roles_run: [continuity-reviewer]` (the run started each role as a subagent, by its file).
 
 The keys and their checks are in `src/eval/assertions.ts`: a later skill adds its keys there.

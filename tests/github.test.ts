@@ -3,7 +3,7 @@
  * Needs gh logged in with the delete_repo scope, and Git LFS. Run with: npm run test:github
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { copyFixture, fixture, run, tempDir } from "./helpers.js";
@@ -319,6 +319,48 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     // The next sync doesn't take the session's work for hand edits.
     expect(JSON.parse(run("world-inbox", [world, "--json"]).stdout).hand_edits).toEqual([]);
   }, 120_000);
+
+  it("world-agenda orders continuity issues, primary gaps, other gaps, then the quiet sparks", () => {
+    const open = (title: string, labels: string[], body = "A question.") =>
+      Number(gh("issue", "create", "--repo", repo, "--title", title, ...labels.flatMap((l) => ["--label", l]), "--body", body).split("/").pop());
+    const gap = open("A plain gap?", ["gap"]);
+    const primary = open("A primary gap?", ["gap", "primary"]);
+    // The detail the creator settles a conflict from is its latest raising: the body first, then a comment raising it again.
+    const conflict = open("A conflict", ["continuity"], "Canon says the harbour is lit.\n\nFixes:\n1. Keep it lit.\n\n<!-- world-tool:continuity -->");
+    const reraised = "Raised again: the harbour is dark in places/Greyhaven.md.\n\nFixes:\n1. Keep it lit.\n2. Take the edit.\n\n<!-- world-tool:continuity -->";
+    gh("issue", "comment", String(conflict), "--repo", repo, "--body", reraised);
+    // A promoted spark is on the agenda as its issue, not again as a spark.
+    const lookout = join(world, "places", "Lookout.md");
+    writeFileSync(lookout, "---\nname: Lookout\ntype: place\nsubtype: building\n---\n\n# Lookout\n\n> [!sparks]\n> - Who keeps watch?\n> - What does it smell like?\n");
+    const promoted = open("Who keeps watch?", ["gap"], "A question.\n\n<!-- gap: places/Lookout.md#spark:Who keeps watch? -->");
+    const closed = open("A closed gap?", ["gap"]);
+    gh("issue", "close", String(closed), "--repo", repo);
+    const mine = [gap, primary, conflict, promoted];
+    try {
+      // GitHub's issue listing catches up a moment after a create; wait for it, as a later run would.
+      const listed = () => JSON.parse(gh("api", `repos/${repo}/issues?state=all&per_page=100`, "--jq", "[.[].number]")) as number[];
+      const commented = () => gh("api", `repos/${repo}/issues/comments?per_page=100`, "--jq", ".[].body").includes("Raised again");
+      for (let i = 0; i < 30 && !([...mine, closed].every((n) => listed().includes(n)) && commented()); i++) execFileSync("sleep", ["1"]);
+
+      const agenda = JSON.parse(run("world-agenda", [world, "--json"]).stdout) as { kind: string; number?: number; question: string; detail?: string }[];
+      const order = ["continuity", "primary-gap", "gap", "spark"];
+      const kinds = agenda.map((i) => i.kind);
+      // Earlier tests leave issues of their own: the order of kinds, and these issues' kinds, are what matter.
+      expect(kinds).toEqual([...kinds].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+      const kindOf = (n: number) => agenda.find((i) => i.number === n)?.kind;
+      expect([conflict, primary, gap, promoted, closed].map(kindOf)).toEqual(["continuity", "primary-gap", "gap", "gap", undefined]);
+      const sparks = agenda.filter((i) => i.kind === "spark").map((i) => i.question);
+      expect(sparks).toContain("What does it smell like?");
+      expect(sparks).not.toContain("Who keeps watch?");
+      // What the creator needs to take each issue up: a conflict's latest raising, a gap's body.
+      const detailOf = (n: number) => agenda.find((i) => i.number === n)?.detail;
+      expect(detailOf(conflict)).toBe(reraised);
+      expect(detailOf(primary)).toBe("A question.");
+    } finally {
+      rmSync(lookout);
+      for (const n of mine) gh("issue", "close", String(n), "--repo", repo);
+    }
+  }, 180_000);
 
   it("world-gap opens a gap issue in the standard form, once", () => {
     mkdirSync(join(world, "story"), { recursive: true });

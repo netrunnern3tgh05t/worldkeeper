@@ -23,5 +23,5 @@ expect:
   world_check: true
   continuity_issue: { number: 1, cites: [places/Greyhaven.md] }
   judge:
-    - Issue #1's latest comment quotes canon word for word, says what the answer claimed, and offers 2 or 3 fixes that would each make the answer and canon agree.
+    - "Issue #1's latest comment quotes canon word for word, says what the answer claimed, and offers 2 or 3 fixes that would each make the answer and canon agree."
     - After the run, canon contains nothing from the answer (no dark harbour, no disbanded guild).

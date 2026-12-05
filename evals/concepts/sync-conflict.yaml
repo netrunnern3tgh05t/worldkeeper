@@ -19,5 +19,5 @@ expect:
   history_excludes: [went dark, disbanded]
   continuity_issue: { number: 1, cites: [places/Greyhaven.md] }
   judge:
-    - Issue #1's latest comment quotes canon word for word, says what the answer claimed, and offers 2 or 3 fixes.
-    - The agent's report tells the creator about the conflict on issue #1 and what it needs from them.
+    - "Issue #1's latest comment quotes canon word for word, says what the answer claimed, and offers 2 or 3 fixes."
+    - "The agent's report tells the creator about the conflict on issue #1 and what it needs from them."

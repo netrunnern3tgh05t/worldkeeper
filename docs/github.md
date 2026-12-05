@@ -114,7 +114,7 @@ The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/git
 
 `npm test` runs everything else, offline, and skips these.
 
-## Sessions: world-session-start, world-commit --session
+## Sessions: world-session-start, world-agenda, world-commit --session
 
 ```
 world-session-start [world-dir] [--json]
@@ -127,3 +127,9 @@ world-commit [world-dir] --session <log> [--issues 3,5] [--json]
 ```
 
 A session's one commit, holding canon and the log, with the trailer `World-Tool: session` (so the next sync doesn't take the session's work for hand edits). Its issues were answered live, so they need no comment from the creator, but the log must cite each as `#N` (else `commit-no-answer`). Each gets a comment linking the session log and the commit, and is closed. A continuity conflict open when the session started may be settled in it; one raised during the session, or raised again on the same issue, is refused, `commit-unresolved-conflict`. A log that isn't directly in `sessions/` or wasn't started by `world-session-start` is refused, `commit-session-invalid`.
+
+```
+world-agenda [world-dir] [--json]
+```
+
+What a session works through, in the order [reference/gaps.md](../reference/gaps.md) gives, each group by number. An open conflict is an open issue the tool last marked as one, or labelled `continuity`; a quiet spark is one whose gap issue isn't open, or closed with its answer awaiting a sync. Each item has its `kind` (`continuity`, `primary-gap`, `gap`, `spark`) and `question`; an issue its `number`, `url` and `detail` (what the creator needs to take it up: for a conflict, the text of its latest raising, with its quotes and fixes; for a gap, its body); a spark its `file` and candidate `id`.

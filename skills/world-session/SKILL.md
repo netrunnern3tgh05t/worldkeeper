@@ -31,9 +31,11 @@ Done when the sync has reported, or found nothing to sync.
 
 ### 2. Open the session
 
-Run `world-session-start`: it creates the session log and prints its path. Keep it as `agents/scribe.md` says. Ask the creator what they want to work on today, and offer what's open: the conflicts and gaps the sync reported, and the open questions `world-check gaps --json` lists. Record the agenda in the log.
+Run `world-session-start`: it creates the session log and prints its path. Keep it as `agents/scribe.md` says.
 
-Done when the log exists with the agenda in it.
+Run `world-agenda --json`: what's open, in the order the session takes it. Open the session with its `continuity` issues, the conflicts only the creator can settle: put each to them from its `detail`, the conflicting quotes and the fixes to choose from. Then ask what they want to work on today, offering the rest of the agenda in its order, the sparks as conversation starters. Record the agenda in the log, in that order.
+
+Done when the log holds the agenda, and the creator has heard every continuity issue (or there are none).
 
 ### 3. Talk
 
@@ -58,9 +60,9 @@ Done when the reviewer has reported `pass` or `conflict`.
 
 ### 6. Regenerate the guides and open gaps
 
-Run `world-agents`. Then open the gaps the session's changes made necessary: judge the candidates `world-check gaps --json` lists in the files the session changed, and every `dangling-link`, by `reference/gaps.md`, and run `world-gap <gap-file>` for each that qualifies (the gap file's fields are in `world-gap --help`).
+Run `world-agents`. Then open the gaps the session made necessary, as `reference/gaps.md` says: judge the candidates `world-check gaps --json` lists in the files the session changed, and every `dangling-link`, by the priority rule, and promote the sparks the confirmed summary promotes. Run `world-gap <gap-file>` for each (the gap file's fields are in `world-gap --help`). Then replace each promoted spark in its callout, as `reference/gaps.md` says, and run `world-check`.
 
-Done when `world-agents` has run and every qualifying candidate has an issue.
+Done when `world-agents` has run, every qualifying candidate and promoted spark has an issue, and `world-check` passes.
 
 ### 7. Commit
 

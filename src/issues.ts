@@ -58,6 +58,12 @@ const marks = (issue: Issue) => [issue.body, ...issue.comments.map((c) => c.body
 /** The latest tool mark on an issue, its body counting as the first comment (a new continuity issue is marked there). */
 export const lastMark = (issue: Issue): CommentKind | undefined => marks(issue).at(-1);
 
+/** An open conflict: an open issue the tool last marked as a continuity conflict, or one labelled `continuity`. */
+export const isOpenConflict = (issue: Issue) => issue.state === "OPEN" && (lastMark(issue) === "continuity" || issue.labels.includes("continuity"));
+
+/** The text of the conflict's latest raising: the last comment carrying the continuity mark, else the body. */
+export const latestConflict = (issue: Issue) => [issue.body, ...issue.comments.map((c) => c.body)].filter((b) => markedKind(b) === "continuity").at(-1) ?? issue.body;
+
 /** How many times a continuity conflict has been raised on the issue: it grows when one is raised again. */
 export const continuityMarks = (issue: Issue) => marks(issue).filter((k) => k === "continuity").length;
 

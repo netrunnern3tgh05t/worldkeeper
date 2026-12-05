@@ -1,6 +1,10 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { SESSIONS_FOLDER } from "../layout.js";
+import { readSparks } from "../gaps.js";
+import { BUILT_IN_TYPES } from "../schema.js";
+import { templateFileName } from "../templates.js";
+import { loadWorldTypes } from "../world-types.js";
 import { isSessionLog } from "../session.js";
 import { join } from "node:path";
 import { canonElements } from "../canon-elements.js";
@@ -39,6 +43,16 @@ export interface Expectations {
   issues_unchanged?: boolean;
   /** One commit was made, with the tool's trailer and these issues in its message, and pushed; each issue is closed with a link to it. */
   synced?: { issues: number[] };
+  /** A spark the creator answered: gone from the file, and its callout as long as it was (a fresh question replaced it). */
+  sparks_replaced?: { file: string; question: string };
+  /** The world gained a type of its own: in _schema/types.yaml, with its templates, and an element of it in canon. */
+  new_type?: boolean;
+  /** Issues still open after the run. */
+  issues_open?: number[];
+  /** The run opened at least one gap issue (labelled `primary` too, with primary: true). */
+  gaps_opened?: { primary?: boolean };
+  /** Issues closed with a comment linking the run's last commit. */
+  issues_closed?: number[];
   /** The run is a session: one commit with the session trailer, pushed, holding a session log from world-session-start. */
   session?: boolean;
   /** Agent roles the run started as subagents: an Agent/Task call whose input names the role's file, agents/<role>.md. */
@@ -170,6 +184,17 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     check(`its latest comment cites ${cites.join(" and ")}`, cites.every((c) => comment.includes(c) || comment.includes(c.split("/").map(encodeURIComponent).join("/"))), comment.slice(0, 600));
   }
 
+  /** Each issue is closed, with a comment linking the run's last commit. */
+  function closedWithLink(numbers: number[]) {
+    const head = git("rev-parse", "HEAD").stdout.trim();
+    for (const n of numbers) {
+      const view = sh("gh", ["issue", "view", String(n), "--repo", repo, "--json", "state,comments"]);
+      const issue = view.status === 0 ? JSON.parse(view.stdout) : undefined;
+      const linked = issue?.comments?.some((c: { body: string }) => c.body.includes(`/commit/${head}`));
+      check(`issue #${n} is closed with a link to the commit`, issue?.state === "CLOSED" && linked, view.stdout.slice(0, 400) || view.stderr);
+    }
+  }
+
   if (expect.synced) {
     const head = git("rev-parse", "HEAD").stdout.trim();
     const message = git("log", "-1", "--format=%B").stdout;
@@ -178,12 +203,43 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     check("one sync commit was made and pushed", head !== run.startHead && /World-Tool: sync/.test(message) && upstream === head && listed, message.slice(0, 400));
     const between = git("rev-list", "--count", `${run.startHead}..HEAD`).stdout.trim();
     check("the sync made exactly one commit", between === "1", `${between} commits`);
-    for (const n of expect.synced.issues) {
-      const view = sh("gh", ["issue", "view", String(n), "--repo", repo, "--json", "state,comments"]);
-      const issue = view.status === 0 ? JSON.parse(view.stdout) : undefined;
-      const linked = issue?.comments?.some((c: { body: string }) => c.body.includes(`/commit/${head}`));
-      check(`issue #${n} is closed with a link to the commit`, issue?.state === "CLOSED" && linked, view.stdout.slice(0, 400) || view.stderr);
+    closedWithLink(expect.synced.issues);
+  }
+
+  if (expect.issues_closed) closedWithLink(expect.issues_closed);
+
+  if (expect.issues_open || expect.gaps_opened) {
+    type State = { number: number; state: string; labels: string[] };
+    const now = JSON.parse(issueStates(repo)) as State[];
+    for (const n of expect.issues_open ?? []) {
+      check(`issue #${n} is still open`, now.find((i) => i.number === n)?.state === "open", JSON.stringify(now.find((i) => i.number === n)));
     }
+    if (expect.gaps_opened) {
+      const before = new Set((JSON.parse(run.startIssues ?? "[]") as State[]).map((i) => i.number));
+      const opened = now.filter((i) => !before.has(i.number) && i.labels.includes("gap"));
+      const wanted = expect.gaps_opened.primary ? opened.filter((i) => i.labels.includes("primary")) : opened;
+      check(`the run opened a gap issue${expect.gaps_opened.primary ? " labelled primary" : ""}`, wanted.length > 0, JSON.stringify(opened));
+    }
+  }
+
+  if (expect.sparks_replaced) {
+    const { file, question } = expect.sparks_replaced;
+    const before = readSparks(git("show", `${run.startHead}:${file}`).stdout);
+    const now = existsSync(join(world, file)) ? readSparks(readFileSync(join(world, file), "utf8")) : [];
+    check(`the spark "${question}" is gone from ${file}`, before.includes(question) && !now.includes(question), now.join("\n"));
+    check(`${file} still has ${before.length} sparks`, now.length === before.length, `${now.length} now`);
+  }
+
+  if (expect.new_type) {
+    const builtIn = new Set(BUILT_IN_TYPES.map((t) => t.folder));
+    const { types, problems } = loadWorldTypes(world);
+    const added = types.filter((t) => !builtIn.has(t.folder));
+    check("_schema/types.yaml adds a type with its own folder", problems.length === 0 && added.length > 0, JSON.stringify({ added, problems }));
+    const templates = existsSync(join(world, "_templates")) ? readdirSync(join(world, "_templates")) : [];
+    const templated = added.every((t) => t.subtypes.every((s) => templates.includes(templateFileName(t, s))));
+    check("the new type's templates were generated", added.length > 0 && templated, templates.join(", "));
+    const elements = canonElements(world).filter((e) => added.some((t) => e.file.startsWith(`${t.folder}/`)));
+    check("canon holds an element of the new type", elements.length > 0, canonElements(world).map((e) => e.file).join(", "));
   }
 
   if (expect.session) {

@@ -3,7 +3,7 @@ import { resolve, sep } from "node:path";
 import { parse } from "yaml";
 import { mustRun } from "./exec.js";
 import { findGapCandidates } from "./gaps.js";
-import { blobLink, listIssues, requireRepo } from "./issues.js";
+import { type Issue, blobLink, listIssues, requireRepo } from "./issues.js";
 import { markedKind } from "./tool-marks.js";
 import { isFilledString } from "./values.js";
 
@@ -73,13 +73,17 @@ export function gapBody(g: Gap): string {
   ].join("\n\n");
 }
 
+/** Whether the issue is the gap's and still in play: open, or closed with its answer not yet synced. */
+export const gapInPlay = (issue: Issue, id: string) =>
+  issue.body.includes(gapMark(id)) && (issue.state === "OPEN" || !issue.comments.some((c) => markedKind(c.body) === "synced"));
+
 /**
  * Open the gap issue, unless one with the gap's id is still in play: open, or closed with its answer
  * not yet synced. A closed one whose answer is in canon is done; if the gap is back, it gets a new issue.
  */
 export function openGap(worldDir: string, g: Gap): { number: number; url: string; created: boolean } {
   const repo = requireRepo(worldDir);
-  const existing = listIssues(repo).find((i) => i.body.includes(gapMark(g.id)) && (i.state === "OPEN" || !i.comments.some((c) => markedKind(c.body) === "synced")));
+  const existing = listIssues(repo).find((i) => gapInPlay(i, g.id));
   if (existing) return { number: existing.number, url: existing.url, created: false };
   const labels = ["gap", ...(g.primary ? ["primary"] : [])].flatMap((l) => ["--label", l]);
   const url = mustRun("gh", ["issue", "create", "--repo", repo, "--title", g.question, ...labels, "--body", gapBody(g)], "open the issue").trim().split("\n").pop()!;

@@ -24,7 +24,7 @@ const SPARKS = `> [!sparks]\n${"> -\n".repeat(5)}`;
 /** Lists the templates world-templates wrote, so it can remove them when their subtype goes. */
 const MANIFEST = ".generated.json";
 
-const templateFileName = (type: TypeDef, subtype: SubtypeDef) => `${type.type}-${subtype.name}.md`;
+export const templateFileName = (type: TypeDef, subtype: SubtypeDef) => `${type.type}-${subtype.name}.md`;
 
 /** The Templater template for one subtype: the element frontmatter, the title and the subtype's prompt headings. */
 export function renderTemplate(type: TypeDef, subtype: SubtypeDef): string {

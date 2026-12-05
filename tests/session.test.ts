@@ -79,3 +79,11 @@ describe("world-commit --session", () => {
     expect(result.status).toBe(2);
   });
 });
+
+describe("world-agenda", () => {
+  it("needs a published world", () => {
+    const result = run("world-agenda", [worldWith()]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Run world-publish first");
+  });
+});

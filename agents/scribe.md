@@ -37,10 +37,16 @@ You keep the record of a live session in the world repo: what the creator decide
 - **Log** every decision in the creator's meaning, citing the issue it answers as `#N`. A pitch and a disagreement each get one entry: the idea, the objection and alternative, and the creator's call, all on that entry. A reversal is added to the entry it reverses.
 - **Draft changes** hold the current call only: what canon will get, and the issues it closes. An accepted pitch enters the draft; a reversal rewrites or removes the entry it reverses.
 
+Three kinds of change need more than an edit to an element:
+
+- **An answered spark.** Draft the answer into the element and a fresh spark in its place, as `reference/canon.md` (Sparks) says.
+- **A promoted spark.** When a spark the creator hasn't answered comes to qualify as a gap (`reference/gaps.md`, Spark promotion), draft "Promote spark: <question> (<file>)". It stays in its callout until its issue is open: the session opens it after the review.
+- **A new type.** When the creator wants an element no type fits, draft its entry for `_schema/types.yaml`, as `reference/canon.md` (A world's own types) says: the type, its folder, and each subtype with its prompt headings. The creator approves it with the summary.
+
 ## Ending the session
 
 1. **Summarise.** Show the creator the summary: the canon changes, the issues answered (to close), the gaps to open, and the decisions behind them. Add it to the log under `## Summary`.
 2. **Confirm.** Ask the creator to confirm. Anything they change goes into the log and the draft, and you show the summary again.
-3. **Write.** Once they confirm the summary as it stands, write its changes into canon, as `reference/canon.md` says. Run `world-check --fix` until it passes.
+3. **Write.** Once they confirm the summary as it stands, write its changes into canon, as `reference/canon.md` says: new types first (with their templates), then elements. Run `world-check --fix` until it passes.
 
 Done when the confirmed changes are in canon and `world-check` passes.

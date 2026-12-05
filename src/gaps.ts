@@ -97,6 +97,9 @@ function readElementBody(markdown: string): Body {
 /** One name per missing note, however it was spelled: [[Ghost.md]], [[ghost]] and [[old/Ghost]] are one. */
 const missingKey = (target: string) => (target.split("/").pop() ?? target).replace(/\.md$/i, "").trim().toLowerCase();
 
+/** The questions in an element's sparks callout, as world-check reads them. */
+export const readSparks = (markdown: string) => readElementBody(markdown).sparks.map((s) => s.question);
+
 export function findGapCandidates(worldDir: string): GapCandidate[] {
   const links = new LinkResolver(listFiles(worldDir));
   const elements = canonElements(worldDir).map(({ file, fields }) => {

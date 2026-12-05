@@ -36,6 +36,12 @@ export class Sandbox {
     return { sandbox: fresh.filter((n) => n.startsWith(this.prefix)), other: fresh.filter((n) => !n.startsWith(this.prefix)) };
   }
 
+  /** A sandbox repo the harness is about to create: deleted at clean-up even if GitHub's repo listing hasn't caught up with it yet. */
+  track(name: string): void {
+    if (!name.startsWith(this.prefix)) throw new Error(`${name} isn't a sandbox repo (${this.prefix}...)`);
+    this.toDelete.add(name);
+  }
+
   /** Delete every sandbox repo seen so far. Returns the ones that couldn't be deleted. */
   cleanUp(): string[] {
     try {

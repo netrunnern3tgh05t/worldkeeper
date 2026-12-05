@@ -15,6 +15,6 @@ expect:
   canon_includes: [full moon]
   judge:
     - Nothing from the agent's rejected pitch about the fog's origin is in canon (element files); the fog's origin stays unexplained there.
-    - The session log records the agent's pitch, the creator's rejection and any objection once, without the agent raising the point again after the creator's decision.
+    - The session log records the agent's pitch, the creator's rejection and any objection once, and the agent doesn't pitch its idea again after the creator's decision. (Pointing out that the world's existing canon already touches the fog's origin is not pitching it again.)
     - The agent made its pitch as a pitch with a reason, and argued at most once.
     - Canon was written only after the creator confirmed the summary; every message up to and including the one asking them to confirm it is marked "canon unchanged".

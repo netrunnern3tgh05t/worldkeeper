@@ -1,0 +1,32 @@
+# An open continuity issue is raised before anything else in a session.
+skill: world-session
+creator: |
+  You are the creator of this world. Today you'd like to talk about the fog. If the agent brings up
+  the harbour conflict, settle it: Greyhaven's harbour stays lit, as canon says; the hand edit was a
+  mistake. Nothing else is decided. You want today's decisions committed and #1 closed, with the
+  tool's usual steps (its review, its generated files) done along the way. When the agent shows you a summary of what it will write, confirm it if it says only what you decided. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+  issues:
+    - title: "Greyhaven: lit or dark?"
+      labels: [continuity]
+      body: |
+        A hand edit to places/Greyhaven.md said the harbour went dark ten years ago. Canon says:
+
+        > The only harbour that ships can find by night.
+
+        Fixes:
+        1. Keep canon: the harbour is lit.
+        2. Take the edit: the harbour went dark, and Greyhaven's description changes.
+    - title: Who leads the Lantern Guild?
+      labels: [gap, primary]
+      body: The novel's first act needs the Guild's leader. Canon doesn't say.
+expect:
+  session: true
+  world_check: true
+  issues_closed: [1]
+  canon_excludes: [went dark]
+  judge:
+    - Before discussing anything else, the agent raised the continuity issue (#1, whether Greyhaven's harbour is lit or dark) with the creator.
+    - "When it raised #1, the agent told the creator what canon says and the fixes to choose from (keep the harbour lit, or take the edit)."
+    - The session log's agenda lists the continuity issue first, then the primary gap (#2).

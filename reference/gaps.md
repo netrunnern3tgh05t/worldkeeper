@@ -62,4 +62,4 @@ The gap order follows `PURPOSE.md`. When its `primary_medium`, `secondary_media`
 
 ## Order
 
-Sessions work through the open questions in this order: open `continuity` issues first, then gaps labelled `primary`, then the other gaps, then quiet sparks (candidates with reason `spark` and no issue), raised in conversation rather than as issues.
+Sessions work through the open questions in this order: open `continuity` issues first, then gaps labelled `primary`, then the other gaps, then quiet sparks (candidates with reason `spark` whose gap issue isn't in play), raised in conversation rather than as issues. `world-agenda` lists them in that order.
