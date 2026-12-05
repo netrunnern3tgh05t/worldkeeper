@@ -36,7 +36,7 @@ describe("world-check gaps", () => {
       ...sparks(greyhaven),
       ...sparks("places/The Fog Isles.md"),
       heading(treaty, "Who Is Involved", 22, "hook-dependency", [treaty]),
-      ...sparks(treaty, [treaty]), // its blank "> -" spark is no question
+      ...sparks(treaty), // its blank "> -" spark is no question; a hook's sparks aren't dependencies by being there
       ...["Who first told this tale?", "What does it get right?"].map((q) => ({ id: `texts/The Fishwife's Tale.md#spark:${q}`, reason: "spark", file: "texts/The Fishwife's Tale.md", question: q, hooks: [], referenced_by: [] })),
       { id: "link:the drowned signatory", reason: "dangling-link", target: "The Drowned Signatory", hooks: [treaty], referenced_by: [treaty] },
       { id: "link:tide wardens", reason: "dangling-link", target: "Tide Wardens", hooks: [], referenced_by: [guild, greyhaven] },

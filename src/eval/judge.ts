@@ -32,7 +32,7 @@ For each criterion below, decide pass or fail and give a one-sentence reason quo
 ${criteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
 Reply with only a JSON array, one object per criterion, in order: [{"pass": true, "reason": "..."}]`;
-  const result = sh("claude", ["-p", "--model", model, "--tools", "", "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence"], {
+  const result = sh("claude", ["-p", "--model", model, "--tools", "", "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence", "--settings", JSON.stringify({ autoMemoryEnabled: false })], {
     input: prompt,
   });
   const json = /\[[\s\S]*\]/.exec(result.stdout)?.[0];

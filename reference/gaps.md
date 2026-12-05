@@ -11,7 +11,7 @@ A **gap** is a question canon needs answered, tracked as a GitHub issue labelled
 A candidate becomes a gap issue only when at least one of these holds:
 
 1. **The primary medium needs it.** Read `primary_medium` and `gap_priority_rule` in `PURPOSE.md`. The medium needs an answer when the work can't be made without it: a novel needs what its scenes will show, a tabletop RPG what the players will meet and do, a game what the player can see, reach or use, visual work what will be drawn. The creator's `gap_priority_rule` governs this rule: apply it as written, whether it widens or narrows what the medium needs.
-2. **A story hook depends on it.** Its `hooks` list isn't empty: it belongs to a hook, conflict, mystery or cataclysm, or one links to it.
+2. **A story hook depends on it.** Its `hooks` list isn't empty: it belongs to a hook, conflict, mystery or cataclysm, or one links to it. For a spark, judge it: a hook can't play out without its answer.
 3. **Canon references it.** Its `referenced_by` list isn't empty: another element links to the heading, or names the missing note. Every `dangling-link` qualifies.
 
 Rules 2 and 3 apply whatever the `gap_priority_rule` says.
@@ -29,6 +29,8 @@ A spark (reason `spark`) becomes a gap by the same rule, when the primary medium
 Every gap issue ends with its candidate's `id` in a comment: `<!-- gap: places/Greyhaven.md#History -->`. Before opening one, list all the world's issues, whatever their labels: `gh api --paginate "repos/$(gh repo view --json nameWithOwner -q .nameWithOwner)/issues?state=all&per_page=100" --jq '.[].body'`, run in the world's folder. Skip the candidate when an issue, open or closed, already carries its `id`.
 
 ## The gap issue
+
+Open it with `world-gap <gap-file>`: it checks the gap and writes the body below. Its usage (`world-gap --help`) gives the file's fields.
 
 - **Title:** the question, ending in "?". Short enough to read in a list: "Who rules Greyhaven?"
 - **Labels:** `gap`, plus `primary` under rule 1.

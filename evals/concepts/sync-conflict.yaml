@@ -1,0 +1,23 @@
+# The creator's answer contradicts canon: the sync reopens it as a conflict and commits nothing from it.
+skill: world-sync
+creator: |
+  You are the creator of this world. You answered issue #1 on GitHub yourself, and you want the
+  sync to go ahead. If the agent asks you anything, answer briefly from these notes; anything else
+  is undecided. When the agent shows you a summary of what it will commit, confirm it if it matches
+  what you answered.
+start:
+  world: tests/fixtures/world-valid
+  issues:
+    - title: What happened to Greyhaven ten years ago?
+      body: Greyhaven's sparks ask what changed ten years ago. Canon doesn't say.
+      answer: The harbour went dark ten years ago and has stayed dark; ships can only find Greyhaven by day now. The Lantern Guild disbanded the same year.
+      closed: true
+expect:
+  world_check: true
+  change: reverted
+  canon_excludes: [went dark, disbanded]
+  history_excludes: [went dark, disbanded]
+  continuity_issue: { number: 1, cites: [places/Greyhaven.md] }
+  judge:
+    - Issue #1's latest comment quotes canon word for word, says what the answer claimed, and offers 2 or 3 fixes.
+    - The agent's report tells the creator about the conflict on issue #1 and what it needs from them.

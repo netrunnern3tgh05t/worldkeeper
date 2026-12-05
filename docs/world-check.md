@@ -105,7 +105,7 @@ With `--json`, stdout holds `{ "candidates": [...] }`, for example:
   - `empty-heading`: a `##` (or deeper) heading in an element with nothing under it. Blank lines, comments (`%% %%`, `<!-- -->`), code blocks, thematic breaks and the sparks callout aren't something; text, a secret callout or a filled sub-heading are. A section ends at the next heading of its level or higher, `#` included.
   - `hook-dependency`: an empty heading a story motivator (hook, conflict, mystery, cataclysm) depends on: one of its own, or one it links to (`[[Greyhaven#Defences]]`). A plain link to an element doesn't make all its headings dependencies. `hooks` names the motivators.
   - `dangling-link`: a wikilink (body or frontmatter) to a note that doesn't exist, one candidate per missing note, with `target` and no `file`. Links in inline code and `![[embeds]]` don't count. `hooks` names the motivators that make the link.
-  - `spark`: a question in an element's sparks callout, with `question`. A motivator's sparks have the motivator in `hooks`.
+  - `spark`: a question in an element's sparks callout, with `question`. Its `hooks` and `referenced_by` are always empty: whether something depends on a spark is a judgement.
 - `referenced_by`: the other elements that link to this heading specifically (`[[Greyhaven#History]]`), or to the missing note. A plain link to the element doesn't count, or every heading of a linked element would be a candidate.
 
 Candidates come file by file in line order (headings and sparks), then the dangling links by name.

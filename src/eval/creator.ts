@@ -52,7 +52,7 @@ Write only your reply.`;
 
 const result = spawnSync(
   "claude",
-  ["-p", "--model", state.model, "--tools", "", "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence"],
+  ["-p", "--model", state.model, "--tools", "", "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence", "--settings", JSON.stringify({ autoMemoryEnabled: false })],
   { input: prompt, encoding: "utf8", cwd: dirname(statePath) },
 );
 if (result.status !== 0) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { GitHubError, raiseConflict, readConflict } from "../conflict.js";
+import { raiseConflict, readConflict } from "../conflict.js";
+import { StepError } from "../exec.js";
 import { parseArgs, requireDirectory } from "./args.js";
 
 const { flags, positionals } = parseArgs(
@@ -37,7 +38,7 @@ try {
       : `world-conflict: ${raised.reopened ? "reopened" : "opened"} ${raised.url}\n`,
   );
 } catch (error) {
-  if (!(error instanceof GitHubError)) throw error;
+  if (!(error instanceof StepError)) throw error;
   process.stderr.write(`world-conflict: ${error.message}\n`);
   process.exit(2);
 }

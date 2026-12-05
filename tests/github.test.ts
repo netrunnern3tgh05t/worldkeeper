@@ -10,6 +10,11 @@ import { copyFixture, fixture, run, tempDir } from "./helpers.js";
 
 const enabled = process.env.WORLD_GITHUB_TESTS === "1";
 const gh = (...args: string[]) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+
+/** GitHub's issue and comment listings catch up a moment after a change; wait until `ready` holds, as a later run would. */
+function settle(ready: () => boolean) {
+  for (let i = 0; i < 30 && !ready(); i++) execFileSync("sleep", ["1"]);
+}
 const git = (dir: string, ...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
 
 describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
@@ -177,6 +182,123 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     const { number } = JSON.parse(raised.stdout);
     expect(gh("issue", "view", String(number), "--repo", repo, "--json", "body", "--jq", ".body")).toContain(`The answer in #${answer}`);
   }, 60_000);
+
+  it("world-inbox lists new answers and hand edits; world-commit commits, links and closes; then the inbox is empty", () => {
+    // An answered gap: the creator comments and closes it.
+    const url = gh("issue", "create", "--repo", repo, "--title", "Who lights the harbour?", "--label", "gap", "--body", "A question.");
+    const number = Number(url.split("/").pop());
+    gh("issue", "comment", String(number), "--repo", repo, "--body", "The Lantern Guild.");
+    gh("issue", "close", String(number), "--repo", repo);
+    settle(() => gh("api", `repos/${repo}/issues/comments?per_page=100`, "--jq", ".[].body").includes("The Lantern Guild.") &&
+      gh("api", `repos/${repo}/issues?state=closed&per_page=100`, "--jq", ".[].number").split("\n").includes(String(number)));
+    // Hand edits: a valid Greyhaven over the earlier tests' stub, and a new element, uncommitted.
+    writeFileSync(join(world, "places", "Greyhaven.md"), "---\nname: Greyhaven\ntype: place\nsubtype: settlement\n---\n\n# Greyhaven\n\nThe only harbour that ships can find by night.\n\n> [!sparks]\n> - Who rules it?\n");
+    // A new element, uncommitted.
+    writeFileSync(join(world, "places", "Pier.md"), "---\nname: Pier\ntype: place\nsubtype: building\n---\n\n# Pier\n\n> [!sparks]\n> - Who built it?\n");
+
+    const inbox = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
+    const answered = inbox.answers.find((a: { number: number }) => a.number === number);
+    expect(answered).toMatchObject({ number, title: "Who lights the harbour?", state: "CLOSED", comments: [expect.objectContaining({ body: "The Lantern Guild." })] });
+    // Earlier tests' issues: the continuity ones carry only tool comments or were answered before them.
+    expect(inbox.hand_edits).toEqual(expect.arrayContaining([{ file: "places/Pier.md", change: "added" }]));
+
+    const committed = run("world-commit", [world, "--issues", String(number), "--json"]);
+    expect(committed.stderr).toBe("");
+    expect(committed.status).toBe(0);
+    const { sha } = JSON.parse(committed.stdout);
+    expect(git(world, "rev-parse", "HEAD")).toBe(sha);
+    expect(git(world, "rev-parse", "@{u}")).toBe(sha);
+    expect(git(world, "log", "-1", "--format=%B")).toMatch(new RegExp(`#${number} Who lights the harbour\\?[\\s\\S]*World-Tool: sync`));
+    const issue = JSON.parse(gh("issue", "view", String(number), "--repo", repo, "--json", "state,comments"));
+    expect(issue.state).toBe("CLOSED");
+    expect(issue.comments.at(-1).body).toContain(`/commit/${sha}`);
+
+    const after = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
+    expect(after.answers.map((a: { number: number }) => a.number)).not.toContain(number);
+    expect(after.hand_edits).toEqual([]);
+
+    // Run again: nothing new is committed, and the issue isn't linked twice.
+    const again = run("world-commit", [world, "--json"]);
+    expect(JSON.parse(again.stdout)).toMatchObject({ ok: true, committed: false });
+    expect(git(world, "rev-parse", "HEAD")).toBe(sha);
+    const redo = run("world-commit", [world, "--issues", String(number), "--json"]);
+    expect(JSON.parse(redo.stdout).problems.map((p: { code: string }) => p.code)).toEqual(["commit-no-answer"]);
+  }, 120_000);
+
+  it("world-inbox takes in canon edited on GitHub, and lists issues closed without an answer", () => {
+    // An edit made elsewhere: a second clone commits and pushes.
+    const other = join(tempDir(), "other");
+    execFileSync("git", ["clone", "-q", `https://github.com/${repo}.git`, other]);
+    writeFileSync(join(other, "places", "Greyhaven.md"), "---\nname: Greyhaven\ntype: place\nsubtype: settlement\n---\n\n# Greyhaven\n\nThe only harbour that ships can find by night. Its harbour wall is black stone.\n\n> [!sparks]\n> - Who rules it?\n");
+    git(other, "add", "places/Greyhaven.md");
+    git(other, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "Edit on another machine");
+    git(other, "push", "-q");
+    const url = gh("issue", "create", "--repo", repo, "--title", "Is it ever quiet?", "--label", "gap", "--body", "A question.");
+    gh("issue", "close", url.split("/").pop()!, "--repo", repo);
+    settle(() => gh("api", `repos/${repo}/issues?state=closed&per_page=100`, "--jq", ".[].html_url").split("\n").includes(url));
+
+    const inbox = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
+    expect(inbox.hand_edits).toEqual([{ file: "places/Greyhaven.md", change: "modified" }]);
+    expect(git(world, "rev-parse", "HEAD")).toBe(git(world, "rev-parse", "@{u}"));
+    expect(inbox.closed_unanswered.map((i: { url: string }) => i.url)).toEqual([url]);
+    expect(run("world-commit", [world, "--json"]).status).toBe(0); // moves the sync point past the edit
+    expect(JSON.parse(run("world-inbox", [world, "--json"]).stdout).hand_edits).toEqual([]);
+  }, 120_000);
+
+  it("world-commit refuses to close an issue whose conflict is still unanswered, and closes it once answered", () => {
+    const url = gh("issue", "create", "--repo", repo, "--title", "Is the harbour dark?", "--label", "gap", "--body", "A question.");
+    const number = url.split("/").pop()!;
+    gh("issue", "comment", number, "--repo", repo, "--body", "It went dark.");
+    const input = join(tempDir(), "conflict.yaml");
+    writeFileSync(input, JSON.stringify({ issue: Number(number), change: "It went dark.", conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour" }], fixes: ["a", "b"] }));
+    expect(run("world-conflict", [world, input]).status).toBe(0);
+
+    const refused = run("world-commit", [world, "--issues", number, "--json"]);
+    expect(refused.status).toBe(1);
+    expect(JSON.parse(refused.stdout).problems.map((p: { code: string }) => p.code)).toEqual(["commit-unresolved-conflict"]);
+    expect(JSON.parse(run("world-inbox", [world, "--json"]).stdout).answers.map((a: { number: number }) => a.number)).not.toContain(Number(number));
+
+    // A conflict opened as a new issue (its mark is in the body) can't be closed before it is answered either.
+    const fresh = join(tempDir(), "fresh.yaml");
+    writeFileSync(fresh, JSON.stringify({ title: "Dark or lit?", change: "A hand edit.", conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour" }], fixes: ["a", "b"] }));
+    const opened = JSON.parse(run("world-conflict", [world, fresh, "--json"]).stdout).number;
+    settle(() => gh("api", `repos/${repo}/issues?state=all&per_page=100`, "--jq", ".[].number").split("\n").includes(String(opened)));
+    expect(JSON.parse(run("world-commit", [world, "--issues", String(opened), "--json"]).stdout).problems.map((p: { code: string }) => p.code)).toEqual([
+      "commit-unresolved-conflict",
+    ]);
+
+    gh("issue", "comment", number, "--repo", repo, "--body", "Fix 1: keep the harbour lit.");
+    expect(JSON.parse(run("world-inbox", [world, "--json"]).stdout).answers.find((a: { number: number }) => a.number === Number(number)).comments).toEqual([
+      expect.objectContaining({ body: "Fix 1: keep the harbour lit." }),
+    ]);
+    const committed = run("world-commit", [world, "--issues", number, "--json"]);
+    expect(committed.status).toBe(0);
+    const issue = JSON.parse(gh("issue", "view", number, "--repo", repo, "--json", "state,labels"));
+    expect(issue.state).toBe("CLOSED");
+    expect(issue.labels.map((l: { name: string }) => l.name)).toEqual(["gap"]);
+  }, 120_000);
+
+  it("world-gap opens a gap issue in the standard form, once", () => {
+    mkdirSync(join(world, "story"), { recursive: true });
+    writeFileSync(join(world, "places", "Greyhaven.md"), "---\nname: Greyhaven\ntype: place\nsubtype: settlement\n---\n\n# Greyhaven\n\nThe only harbour that ships can find by night.\n\n## History\n\n> [!sparks]\n> - Who rules it?\n");
+    const input = join(tempDir(), "gap.yaml");
+    writeFileSync(input, JSON.stringify({ id: "places/Greyhaven.md#History", question: "What is Greyhaven's history?", context: "Its history is empty.", why: "The novel opens there.", assumption: "It was founded by fishers.", affected: ["places/Greyhaven.md"], primary: true }));
+    const first = run("world-gap", [world, input, "--json"]);
+    expect(first.stderr).toBe("");
+    const { number, created } = JSON.parse(first.stdout);
+    expect(created).toBe(true);
+    const issue = JSON.parse(gh("issue", "view", String(number), "--repo", repo, "--json", "title,labels,body"));
+    expect(issue.title).toBe("What is Greyhaven's history?");
+    expect(issue.labels.map((l: { name: string }) => l.name).sort()).toEqual(["gap", "primary"]);
+    expect(issue.body).toContain("**Why it matters:** The novel opens there.");
+    expect(issue.body).toContain("**I assumed:** It was founded by fishers.");
+    expect(issue.body).toContain("<!-- gap: places/Greyhaven.md#History -->");
+
+    for (let i = 0; i < 30 && !gh("api", `repos/${repo}/issues?state=all&per_page=100`, "--jq", ".[].body").includes("gap: places/Greyhaven.md#History"); i++) {
+      execFileSync("sleep", ["1"]);
+    }
+    expect(JSON.parse(run("world-gap", [world, input, "--json"]).stdout)).toMatchObject({ number, created: false });
+  }, 120_000);
 
   it("world-preflight says when it can't read a repo's labels, rather than calling them missing", () => {
     const orphan = copyFixture("world-valid");

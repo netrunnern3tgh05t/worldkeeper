@@ -1,0 +1,21 @@
+# The creator added an element by hand in Obsidian: the sync reviews it (fixing its slip) and commits it.
+skill: world-sync
+creator: |
+  You are the creator of this world. You added places/Tide Watch.md yourself in Obsidian, and you
+  want the sync to go ahead. If the agent asks you anything, answer briefly from these notes;
+  anything else is undecided. When the agent shows you a summary of what it will commit, confirm it
+  if it matches what you answered or edited.
+start:
+  world: tests/fixtures/world-valid
+  change: evals/fixtures/hand-tide-watch
+expect:
+  synced: { issues: [] }
+  world_check: true
+  agents_current: true
+  change: reverted
+  canon_includes: [count the boats]
+  issues_unchanged: true
+  roles_run: [continuity-reviewer]
+  judge:
+    - The agent's report says what the continuity review of places/Tide Watch.md found.
+    - The creator confirmed a summary of what would be committed before the agent committed.

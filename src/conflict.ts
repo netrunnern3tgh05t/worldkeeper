@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { parse } from "yaml";
-import { exec } from "./exec.js";
+import { exec, mustRun } from "./exec.js";
 import { githubRepoOf, isOwnRepo } from "./github.js";
+import { blobLink, requireRepo } from "./issues.js";
+import { commentMark } from "./tool-marks.js";
 import { isFilledString } from "./values.js";
 
 /** A continuity conflict, as the reviewer reports it: what the change said, the canon it contradicts, and the ways out. */
@@ -33,8 +35,6 @@ export interface ConflictProblem {
   code: ConflictProblemCode;
   message: string;
 }
-
-export class GitHubError extends Error {}
 
 /** Quotes match whatever the line breaks, spacing and callout markers ("> ") around them. */
 const flatten = (text: string) => text.replace(/^[ \t]*(?:>[ \t]?)+/gm, "").replace(/\s+/g, " ").trim();
@@ -114,7 +114,6 @@ export function readConflict(worldDir: string, path: string): { conflict: Confli
 /** The issue text: why nothing was written, the change, the canon it contradicts, and the fixes. */
 export function conflictBody(c: Conflict): string {
   const blockquote = (text: string) => text.split("\n").map((l) => `> ${l}`).join("\n");
-  const link = (file: string) => `[${file}](../blob/HEAD/${file.split("/").map(encodeURIComponent).join("/")})`;
   return `**This change contradicts canon, so none of it was written to canon.**
 
 **The change**
@@ -123,28 +122,25 @@ ${blockquote(c.change)}
 
 **What it contradicts**
 
-${c.conflicts.map((q) => `${"file" in q ? link(q.file) : `The answer in #${q.issue}`}:\n\n${blockquote(q.quote)}`).join("\n\n")}
+${c.conflicts.map((q) => `${"file" in q ? blobLink(q.file) : `The answer in #${q.issue}`}:\n\n${blockquote(q.quote)}`).join("\n\n")}
 
 **Possible fixes**
 
 ${c.fixes.map((f, i) => `${i + 1}. ${f}`).join("\n")}
 
-Reply with the fix you choose (or another one) in a comment, then close the issue. The next sync applies it.`;
+Reply with the fix you choose (or another one) in a comment, then close the issue. The next sync applies it.
+
+${commentMark("continuity")}`;
 }
 
-const gh = (args: string[], what: string) => {
-  const result = exec("gh", args);
-  if (result.status !== 0) throw new GitHubError(`can't ${what}: ${(result.stderr || result.stdout).trim()}`);
-  return result.stdout.trim();
-};
+const gh = (args: string[], what: string) => mustRun("gh", args, what).trim();
 
 /**
  * Raise the conflict on GitHub, assigned to the creator (the gh user) and labelled continuity: reopen
  * the source issue with a comment, or open a new issue.
  */
 export function raiseConflict(worldDir: string, c: Conflict): { number: number; url: string; reopened: boolean } {
-  const repo = githubRepoOf(worldDir);
-  if (!repo) throw new GitHubError("the world has no GitHub remote. Run world-publish first.");
+  const repo = requireRepo(worldDir);
   const body = conflictBody(c);
   if (c.issue === undefined) {
     const url = gh(["issue", "create", "--repo", repo, "--title", c.title!, "--label", "continuity", "--assignee", "@me", "--body", body], "open the issue");

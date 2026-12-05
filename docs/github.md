@@ -57,6 +57,37 @@ fixes:                     # 2 or 3
 
 Every quote must be in its source word for word (line breaks, spacing and `>` callout markers aside): a file inside the world, or an issue's body and comments. In a git world, a file quote must be in the committed file: canon is what's committed, and the change under review isn't. On a reopened issue, the comment is posted first, so the issue is never reopened without its explanation. Otherwise nothing is posted, and it exits 1 with `problems`: `conflict-invalid-file`, `conflict-missing-change`, `conflict-missing-issue-or-title`, `conflict-no-quotes`, `conflict-file-missing`, `conflict-quote-not-found`, `conflict-fixes-count`. Exit 2: a usage error, no GitHub remote, or GitHub refused. With `--json`, success prints `{ "ok": true, "number", "url", "reopened" }`.
 
+## Syncing: world-inbox, world-commit, world-gap
+
+The `world-sync` skill drives these; each prints its usage with `--help`.
+
+**How the tool marks its own work.** Its commits end with a `World-Tool: publish` or `World-Tool: sync` trailer, and its issue comments end with an invisible `<!-- world-tool:synced <sha> -->` or `<!-- world-tool:continuity -->`. Everything else is the creator's.
+
+```sh
+world-inbox [world-dir] [--json]
+```
+
+What a sync must process. It first fetches and fast-forwards to what's on GitHub, so an edit made on GitHub or another machine counts as a hand edit (if the histories have diverged, it stops: pull by hand). Then:
+- `answers`: the issues the creator (the gh user) has commented on since the tool last marked them, with their question, state, labels and those comments. Other people's comments aren't answers.
+- `closed_unanswered`: issues closed since the last sync without a word from the creator.
+- `hand_edits`: the canon files and `PURPOSE.md` changed since the tool's last commit, whether in later commits, uncommitted or new. A world published before the tool marked its commits counts from its first commit.
+
+An answer the sync leaves (unclear, or still in conflict) stays in the inbox until it's committed.
+
+```sh
+world-commit [world-dir] [--issues 3,5] [--json]
+```
+
+The sync's one commit. It exits 1 and commits nothing while `world-check` fails, or when a listed issue doesn't exist (`commit-unknown-issue`), has no new answer from the creator (`commit-no-answer`), or holds a continuity conflict they haven't answered, marked in a comment or in a new issue's body (`commit-unresolved-conflict`). Otherwise it stages everything in the world (`.gitignore` keeps out what shouldn't go), commits (`Sync: #3, #5`, the issues' titles, the trailer), pushes, then on each issue comments the commit's link, removes `continuity` and closes it.
+
+It commits only when there is something to commit, or when the sync point must move: past hand edits the creator committed themselves, or to link answers that changed nothing. Run again after a failure, it reuses the unpushed sync commit, and an issue already linked is refused as having no new answer. Success prints `{ "ok": true, "committed", "sha", "url", "issues" }`.
+
+```sh
+world-gap [world-dir] <gap.yaml> [--json]
+```
+
+Opens a gap issue in the form [reference/gaps.md](../reference/gaps.md) describes, labelled `gap` (and `primary`), unless an issue with the gap's id is still in play: open, or closed with its answer not yet synced. A gap whose earlier issue was answered and synced, and which is open again, gets a new issue. Rewording a spark changes its id. It exits 1, posting nothing, when the id isn't a current `world-check gaps` candidate (`gap-unknown-candidate`), the question doesn't end in "?" (`gap-not-a-question`), `context` or `why` is missing (`gap-missing-context`, `gap-missing-why`), or an affected file isn't in the world (`gap-affected-missing`). Success prints `{ "ok": true, "number", "url", "created" }`.
+
 ## Labels
 
 The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/github.ts`, and `world-publish` creates them in existing worlds when run again.

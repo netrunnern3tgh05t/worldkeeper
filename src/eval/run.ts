@@ -13,7 +13,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { listFiles } from "../vault.js";
-import { type Check, type Expectations, assertExpectations, issueStates } from "./assertions.js";
+import { type Check, type Expectations, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
 import { writeGitGuard } from "./git-guard.js";
 import { Sandbox } from "./sandbox.js";
 import { sh, shAsync, shq } from "./shell.js";
@@ -77,7 +77,8 @@ function makeFolders(name: string, concept: Concept) {
   const tool = join(workspace, "tool");
   cpSync(join(toolRepo, "reference"), join(tool, "reference"), { recursive: true });
   if ("skill" in concept) cpSync(join(toolRepo, "skills", concept.skill), join(tool, "skills", concept.skill), { recursive: true });
-  else cpSync(join(toolRepo, "agents", `${concept.role}.md`), join(tool, "agents", `${concept.role}.md`));
+  // Skills run roles (world-sync runs the continuity reviewer), so the roles always come along.
+  cpSync(join(toolRepo, "agents"), join(tool, "agents"), { recursive: true });
   mkdirSync(join(workspace, "worlds"));
   const bin = join(hidden, "bin");
   mkdirSync(bin);
@@ -158,6 +159,25 @@ THE SKILL:
 ${readFileSync(skillFile, "utf8")}`;
 }
 
+/** The run's final result, and every tool call the agent made (its subagents' own calls included), from stream-json output. */
+function readStream(stdout: string): { result?: { result?: unknown; total_cost_usd?: number }; toolCalls: ToolCall[] } {
+  const toolCalls: ToolCall[] = [];
+  let result: { result?: unknown; total_cost_usd?: number } | undefined;
+  for (const line of stdout.split("\n")) {
+    let event: { type?: string; message?: { content?: { type: string; name?: string; input?: unknown }[] } };
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (event.type === "result") result = event as typeof result;
+    if (event.type === "assistant") {
+      for (const block of event.message?.content ?? []) if (block.type === "tool_use") toolCalls.push({ name: block.name ?? "", input: block.input });
+    }
+  }
+  return { result, toolCalls };
+}
+
 async function evalConcept(path: string, owner: string): Promise<boolean> {
   const name = basename(path).replace(/\.ya?ml$/, "");
   const concept = parse(readFileSync(path, "utf8")) as Concept;
@@ -165,7 +185,9 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   const repoName = `${SANDBOX_PREFIX}${name}-${Date.now()}`;
   const repo = `${owner}/${repoName}`;
   const world = join(workspace, "worlds", repoName);
-  const notes = "creator" in concept ? concept.creator : concept.task;
+  // The creator knows what they posted on the starting issues: the scripted creator answers from it.
+  const posted = (concept.start?.issues ?? []).flatMap((issue, i) => (issue.answer ? [`- On issue #${i + 1}, "${issue.title}", you commented: ${issue.answer}`] : []));
+  const notes = "creator" in concept ? [concept.creator.trimEnd(), ...(posted.length ? ["", "What you posted on GitHub:", ...posted] : [])].join("\n") : concept.task;
   writeFileSync(state, JSON.stringify({ persona: notes, model: config.creatorModel, transcript: [] }, null, 2));
 
   const sandbox = new Sandbox(owner, SANDBOX_PREFIX);
@@ -177,10 +199,11 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   try {
     const startHead = concept.start ? setUp(concept.start, world, repo, repoName, hidden) : undefined;
     const startIssues = concept.start ? issueStates(repo) : undefined;
-    // The agent may use the file tools, the tool's commands and ask-creator; a role reviewing a
-    // change may also read it with git and take it back out of canon. Nothing else.
-    const roleGit = "role" in concept ? ["git status", "git diff", "git show", "git log", "git restore", "git clean"] : [];
-    const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...[...COMMANDS, "ask-creator", ...roleGit].map((c) => `Bash(${c}:*)`)];
+    // The agent may use the file tools, the tool's commands, ask-creator, the guarded git (to read a
+    // change and take it back out of canon), and subagents for the roles a skill runs. Nothing else.
+    const git = ["git status", "git diff", "git show", "git log", "git restore", "git clean"];
+    const subagents = "skill" in concept ? ["Agent", "Task"] : [];
+    const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...subagents, ...[...COMMANDS, "ask-creator", ...git].map((c) => `Bash(${c}:*)`)];
     const run = await shAsync(
       "claude",
       [
@@ -191,11 +214,14 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         "--no-session-persistence",
         "--allowedTools", ...allowed,
         "--max-budget-usd", config.budgetUsd,
-        "--output-format", "json",
+        // stream-json records the agent's tool calls, so checks can see which roles it ran.
+        "--output-format", "stream-json", "--verbose",
+        // An eval run leaves nothing in the user's Claude Code memory.
+        "--settings", JSON.stringify({ autoMemoryEnabled: false }),
       ],
       {
-        cwd: "role" in concept ? world : workspace,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+        cwd: concept.start ? world : workspace,
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
         input:
           "skill" in concept
             ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, world, repoName)
@@ -203,17 +229,12 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         timeoutMs: config.timeoutMs,
       },
     );
-    writeFileSync(join(hidden, "runner.json"), run.stdout || run.stderr);
-    let cost = "?";
-    let report = "";
-    try {
-      const out = JSON.parse(run.stdout);
-      if (typeof out.total_cost_usd === "number") cost = `$${out.total_cost_usd.toFixed(2)}`;
-      report = String(out.result ?? "");
-      writeFileSync(join(hidden, "report.md"), report);
-    } catch {
-      /* the raw output is in runner.json */
-    }
+    writeFileSync(join(hidden, "runner.jsonl"), run.stdout || run.stderr);
+    const { result: out, toolCalls } = readStream(run.stdout);
+    writeFileSync(join(hidden, "tools.json"), JSON.stringify(toolCalls, null, 2));
+    const cost = typeof out?.total_cost_usd === "number" ? `$${out.total_cost_usd.toFixed(2)}` : "?";
+    const report = String(out?.result ?? "");
+    writeFileSync(join(hidden, "report.md"), report);
     check(
       "the agent finished",
       run.status === 0 && !run.timedOut,
@@ -225,7 +246,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
 
     const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string }[] };
     checks.push(
-      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, startIssues, changed: changedFiles(concept.start), judgeModel: config.judgeModel, toolRepo }),
+      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, changed: changedFiles(concept.start), judgeModel: config.judgeModel, toolRepo }),
     );
   } finally {
     const failed = sandbox.cleanUp();

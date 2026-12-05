@@ -24,7 +24,7 @@ export interface GapCandidate {
   question?: string;
   /** For a dangling link: what it points at, as first written. */
   target?: string;
-  /** The motivators that depend on it. */
+  /** The motivators that depend on it. Always empty for a spark: whether anything depends on a spark is a judgement (reference/gaps.md). */
   hooks: string[];
   /** The other elements that link to it: to the heading itself, or (for a dangling link) to the missing note. */
   referenced_by: string[];
@@ -160,7 +160,7 @@ export function findGapCandidates(worldDir: string): GapCandidate[] {
       });
     const sparks = e.body.sparks.map((s) => ({
       at: s.index,
-      candidate: { id: `${e.file}#spark:${s.question}`, reason: "spark", file: e.file, question: s.question, hooks: e.isHook ? [e.file] : [], referenced_by: [] } satisfies GapCandidate,
+      candidate: { id: `${e.file}#spark:${s.question}`, reason: "spark", file: e.file, question: s.question, hooks: [], referenced_by: [] } satisfies GapCandidate,
     }));
     return [...headings, ...sparks].sort((a, b) => a.at - b.at).map((c) => c.candidate as GapCandidate);
   });

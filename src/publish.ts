@@ -1,5 +1,6 @@
 import { exec, type ExecResult, succeeds } from "./exec.js";
 import { WORLD_LABELS, ensureLabel, githubRepoOf, isOwnRepo } from "./github.js";
+import { toolTrailer } from "./tool-marks.js";
 import { foreignOriginProblem, formatPreflightProblem, preflight } from "./preflight.js";
 
 export class PublishError extends Error {}
@@ -30,7 +31,7 @@ export function publishWorld(worldDir: string, repoName?: string): { repo: strin
   mustSucceed("git lfs install", exec("git", ["-C", worldDir, "lfs", "install", "--local"]));
   if (!succeeds("git", ["-C", worldDir, "rev-parse", "--verify", "-q", "HEAD"])) {
     mustSucceed("git add", exec("git", ["-C", worldDir, "add", "-A"]));
-    mustSucceed("git commit", exec("git", ["-C", worldDir, "commit", "-q", "--allow-empty", "-m", "Create the world"]));
+    mustSucceed("git commit", exec("git", ["-C", worldDir, "commit", "-q", "--allow-empty", "-m", `Create the world\n\n${toolTrailer("publish")}`]));
   }
 
   let repo = githubRepoOf(worldDir);

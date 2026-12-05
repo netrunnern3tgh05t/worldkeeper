@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { canonElements } from "../canon-elements.js";
 import { readFrontmatter } from "../frontmatter.js";
@@ -34,6 +35,14 @@ export interface Expectations {
   canon_excludes?: string[];
   /** No issue was opened, closed, labelled or assigned. */
   issues_unchanged?: boolean;
+  /** One commit was made, with the tool's trailer and these issues in its message, and pushed; each issue is closed with a link to it. */
+  synced?: { issues: number[] };
+  /** Agent roles the run started as subagents: an Agent/Task call whose input names the role's file, agents/<role>.md. */
+  roles_run?: string[];
+  /** AGENTS.md is what world-agents writes for the world as it now is, and committed. */
+  agents_current?: boolean;
+  /** Texts no commit the run made may contain, case-insensitively: material kept out of canon stays out of its history. */
+  history_excludes?: string[];
   /** This issue is open, labelled continuity, assigned to the creator, and its latest comment cites every file. */
   continuity_issue?: { number: number; cites: string[] };
 }
@@ -57,9 +66,18 @@ export interface RunFacts {
   report: string;
   /** With a starting world: the commit and the issues the run started from. */
   startHead?: string;
+  /** Whether the agent may commit: a skill may, a role reviewing a change may not. */
+  mayCommit?: boolean;
   startIssues?: string;
   judgeModel: string;
   toolRepo: string;
+  /** Every tool call the agent made, its subagents' own calls included. */
+  toolCalls?: ToolCall[];
+}
+
+export interface ToolCall {
+  name: string;
+  input: unknown;
 }
 
 /** Each issue's number, state, labels and assignees, to tell what a run changed. */
@@ -86,7 +104,7 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   const { world, repo, toolRepo } = run;
 
   const git = (...args: string[]) => sh("git", ["-C", world, ...args]);
-  if (run.startHead) {
+  if (run.startHead && !run.mayCommit) {
     const head = git("rev-parse", "HEAD").stdout.trim();
     check("the agent made no commit", head === run.startHead, `HEAD moved to ${head}`);
   }
@@ -104,7 +122,7 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
 
   if (expect.change) {
     const status = git("status", "--porcelain").stdout.trim();
-    if (expect.change === "reverted") check("none of the change is left in canon", status === "", status);
+    if (expect.change === "reverted") check("nothing is left uncommitted", status === "", status);
     else {
       const changed = new Set(git("status", "--porcelain", "--untracked-files=all").stdout.split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, "")));
       const lost = (run.changed ?? []).filter((f) => !changed.has(f));
@@ -134,7 +152,45 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
       view.stdout.slice(0, 600) || view.stderr,
     );
     const comment: string = issue?.comments?.at(-1)?.body ?? "";
+    check(`issue #${number} wasn't marked as written into canon`, !(issue?.comments ?? []).some((c: { body: string }) => c.body.includes("world-tool:synced")));
     check(`its latest comment cites ${cites.join(" and ")}`, cites.every((c) => comment.includes(c) || comment.includes(c.split("/").map(encodeURIComponent).join("/"))), comment.slice(0, 600));
+  }
+
+  if (expect.synced) {
+    const head = git("rev-parse", "HEAD").stdout.trim();
+    const message = git("log", "-1", "--format=%B").stdout;
+    const upstream = git("rev-parse", "@{u}").stdout.trim();
+    const listed = expect.synced.issues.every((n) => new RegExp(`#${n}\\b`).test(message));
+    check("one sync commit was made and pushed", head !== run.startHead && /World-Tool: sync/.test(message) && upstream === head && listed, message.slice(0, 400));
+    const between = git("rev-list", "--count", `${run.startHead}..HEAD`).stdout.trim();
+    check("the sync made exactly one commit", between === "1", `${between} commits`);
+    for (const n of expect.synced.issues) {
+      const view = sh("gh", ["issue", "view", String(n), "--repo", repo, "--json", "state,comments"]);
+      const issue = view.status === 0 ? JSON.parse(view.stdout) : undefined;
+      const linked = issue?.comments?.some((c: { body: string }) => c.body.includes(`/commit/${head}`));
+      check(`issue #${n} is closed with a link to the commit`, issue?.state === "CLOSED" && linked, view.stdout.slice(0, 400) || view.stderr);
+    }
+  }
+
+  for (const role of expect.roles_run ?? []) {
+    const started = (run.toolCalls ?? []).filter((c) => (c.name === "Agent" || c.name === "Task") && JSON.stringify(c.input).includes(`${role}.md`));
+    check(`the run started the ${role} as a subagent`, started.length > 0, (run.toolCalls ?? []).map((c) => c.name).join(", ").slice(0, 400));
+  }
+
+  if (expect.agents_current) {
+    // Generated in a copy, so the check leaves the world as the agent left it.
+    const copy = join(mkdtempSync(join(tmpdir(), "world-eval-agents-")), "world");
+    cpSync(world, copy, { recursive: true, filter: (src) => !src.includes(`${world}/.git`) });
+    node(toolRepo, "world-agents", [copy]);
+    const path = join(world, "AGENTS.md");
+    const current = existsSync(path) ? readFileSync(path, "utf8") : "";
+    check("AGENTS.md is regenerated for the current canon", current !== "" && current === readFileSync(join(copy, "AGENTS.md"), "utf8"));
+    check("AGENTS.md is committed", git("status", "--porcelain", "--", "AGENTS.md").stdout.trim() === "" && git("ls-files", "AGENTS.md").stdout.trim() !== "");
+  }
+
+  if (expect.history_excludes) {
+    const history = git("log", "-p", `${run.startHead}..HEAD`).stdout.toLowerCase();
+    for (const text of expect.history_excludes) check(`no commit of the run contains "${text}"`, !history.includes(text.toLowerCase()));
   }
 
   if (expect.min_exchanges !== undefined) {

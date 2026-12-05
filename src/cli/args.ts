@@ -4,23 +4,38 @@ import { statSync } from "node:fs";
 export interface CliSpec {
   usage: string;
   flags: readonly string[];
+  /** Options that take a value: `--issues 1,2` or `--issues=1,2`. */
+  options?: readonly string[];
   /** How many positional arguments are accepted. */
   positionals: { min: number; max: number };
 }
 
-export function parseArgs(spec: CliSpec, argv: string[]): { flags: Set<string>; positionals: string[] } {
+export function parseArgs(spec: CliSpec, argv: string[]): { flags: Set<string>; positionals: string[]; options: Map<string, string> } {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(spec.usage);
     process.exit(0);
   }
-  const flags = new Set(argv.filter((a) => a.startsWith("-")));
-  const positionals = argv.filter((a) => !a.startsWith("-"));
+  const options = new Map<string, string>();
+  const rest: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const [name, inline] = argv[i].split(/=(.*)/s, 2);
+    if (!spec.options?.includes(name)) {
+      rest.push(argv[i]);
+      continue;
+    }
+    const value = inline ?? argv[++i];
+    if (value === undefined || value.startsWith("-")) usageError(spec, `${name} needs a value`);
+    if (options.has(name)) usageError(spec, `${name} given twice`);
+    options.set(name, value);
+  }
+  const flags = new Set(rest.filter((a) => a.startsWith("-")));
+  const positionals = rest.filter((a) => !a.startsWith("-"));
   const unknown = [...flags].filter((f) => !spec.flags.includes(f));
   if (unknown.length > 0) usageError(spec, `unknown option ${unknown.join(", ")}`);
   if (positionals.length < spec.positionals.min || positionals.length > spec.positionals.max) {
     usageError(spec, "wrong number of arguments");
   }
-  return { flags, positionals };
+  return { flags, positionals, options };
 }
 
 export function usageError(spec: CliSpec, reason: string): never {

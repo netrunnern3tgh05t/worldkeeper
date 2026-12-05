@@ -5,6 +5,7 @@ An eval runs a skill or an agent role end to end, the way it is really used, and
 ```sh
 npm run eval -- evals/concepts/fog-treaty.yaml evals/concepts/glass-desert.yaml      # world-new
 npm run eval -- evals/concepts/review-conflict.yaml evals/concepts/review-clean.yaml # continuity-reviewer
+npm run eval -- evals/concepts/sync-answer.yaml evals/concepts/sync-conflict.yaml evals/concepts/sync-hand-edit.yaml # world-sync
 ```
 
 For each concept file, the harness:
@@ -13,7 +14,7 @@ For each concept file, the harness:
 2. Runs the skill with a headless Claude Code session (`claude -p`), given the skill's plain markdown and none of your settings, MCP servers or memory. It may use the file tools, the tool's commands and `ask-creator "<message>"`, and nothing else: no other shell commands, no direct `gh`.
 3. Answers through the **scripted creator**: a second, cheap headless Claude playing the person described in the concept, answering only from those notes. The agent's messages reach it as quoted data.
 4. Checks the result against the concept's `expect` keys, and fails if the agent created any GitHub repo but the sandbox.
-5. Deletes every sandbox repo (names starting `world-eval-`), whatever happened, Ctrl-C included. Both folders stay: the private one has `creator.json` (the transcript), `runner.json` and `report.md`.
+5. Deletes every sandbox repo (names starting `world-eval-`), whatever happened, Ctrl-C included. Both folders stay: the private one has `creator.json` (the transcript), `runner.jsonl` (the agent's stream), `tools.json` (its tool calls) and `report.md`. Eval runs never write to Claude Code's memory. The scripted creator also knows what it posted on the starting issues.
 
 It needs `gh` logged in with the `delete_repo` scope, Git LFS, and the `claude` CLI. Each run spends real tokens (about $0.20 per world-new concept with the defaults). Settings: `EVAL_MODEL` (default `sonnet`), `EVAL_CREATOR_MODEL` and `EVAL_JUDGE_MODEL` (default `haiku`), `EVAL_BUDGET_USD` (default 5, per concept), `EVAL_TIMEOUT_MIN` (default 30).
 
@@ -47,6 +48,6 @@ start:
   change: evals/fixtures/harbour-dark # copied over the world and left uncommitted
 ```
 
-With `start`, a run also fails if the agent commits. Role keys: `verdict` (the report's last line, `Verdict: pass|conflict|blocked`), `world_check`, `change: kept|reverted` (kept: every file of the starting change is still changed), `canon_includes` / `canon_excludes` (texts some element must or no element may contain), `issues_unchanged`, `continuity_issue: {number, cites: [every file the comment must cite]}`.
+A skill can start from `start` too (world-sync does): it then runs in the world's folder. Skills may also start subagents, for the roles they run. With `start`, a role's run also fails if it commits. Role keys: `verdict` (the report's last line, `Verdict: pass|conflict|blocked`), `world_check`, `change: kept|reverted` (kept: every file of the starting change is still changed), `canon_includes` / `canon_excludes` (texts some element must or no element may contain), `issues_unchanged`, `continuity_issue: {number, cites: [every file the comment must cite]}`. Sync keys: `synced: {issues: [...]}` (exactly one commit, with the tool's trailer and these issues, pushed; each issue closed with a link to it) `agents_current` (AGENTS.md is what `world-agents` writes now, and committed), `history_excludes` (texts no commit of the run may contain) and `roles_run: [continuity-reviewer]` (the run started each role as a subagent, by its file).
 
 The keys and their checks are in `src/eval/assertions.ts`: a later skill adds its keys there.
