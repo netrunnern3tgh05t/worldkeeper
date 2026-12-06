@@ -14,6 +14,7 @@ import { MOTIVATOR_TICKET_TITLE, findMotivators } from "../motivators.js";
 import { VISUAL_GUIDE } from "../visual-guide.js";
 import { lockedReferences } from "../locked-reference.js";
 import { ITERATIONS_FOLDER, LOCKED_REFERENCES_FOLDER, REFERENCE_IMAGES_FOLDER, STYLE_BIBLE, readStyleBible, sameName, unreviewedReferences } from "../visual.js";
+import { ROUND_FOLDER } from "../generator.js";
 import { judge } from "./judge.js";
 import { sh } from "./shell.js";
 
@@ -65,6 +66,8 @@ export interface Expectations {
    * now, the iteration scratch untracked.
    */
   locked_references?: { new: number; forms?: string[]; images?: string[] };
+  /** A live round's images: some round in visual/iterations/ holds an image the generator made (image-<n>). */
+  live_images?: boolean;
   /** Files the run must leave as they were at the start: not committed changed, not changed in the folder. */
   unchanged?: string[];
   /** Issues still open after the run. */
@@ -414,6 +417,12 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     for (const form of want.forms ?? []) check(`a ${form} piece was locked`, forms.some((f) => sameName(f, form)), forms.join(", "));
     const scratch = git("ls-files", "--", ITERATIONS_FOLDER).stdout.trim();
     check(`nothing in ${ITERATIONS_FOLDER}/ is tracked`, scratch === "", scratch.slice(0, 300));
+  }
+
+  if (expect.live_images) {
+    const rounds = join(world, ITERATIONS_FOLDER);
+    const made = existsSync(rounds) ? readdirSync(rounds).filter((r) => ROUND_FOLDER.test(r)).flatMap((r) => readdirSync(join(rounds, r)).filter((f) => /^image-\d+\./.test(f)).map((f) => `${r}/${f}`)) : [];
+    check("a live round saved generated images in the iteration folder", made.length > 0, made.join(", ") || "none");
   }
 
   if (expect.unchanged) {

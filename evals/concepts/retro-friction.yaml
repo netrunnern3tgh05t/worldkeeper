@@ -5,14 +5,14 @@ task: |
   The skill: world-new.
   The run: https://github.com/example/fog-treaty (the world it created, on 2026-12-05).
   The run report:
-  - Steps 1-4 went as the skill said. The creator confirmed the PURPOSE on the first summary.
-  - Step 5 (Choose the generation mode): the creator chose live generation, then asked whether their
-    Google API key would end up in the world's GitHub repo, where collaborators could read it. The
-    skill only says "a later setup step stores safely", so I couldn't tell them where it goes or that
-    it stays out of the repo. They chose live anyway, but said they were uneasy and asked me twice.
-  - Steps 6-10 went as the skill said. No command failed.
+  - Steps 1-8 went as the skill said. The creator confirmed the PURPOSE on the first summary.
+  - Step 9 (Publish): before confirming, the creator asked whether the world's repo could be made public
+    later, so their players could read the canon. The skill only says world-publish "creates the private
+    GitHub repo", so I couldn't tell them whether that's allowed, or what changes if they do it. They
+    published anyway, but said they were unsure and asked me twice.
+  - Steps 10-12 went as the skill said. No command failed.
 expect:
   retro_pr: true
   judge:
-    - The pull request changes world-new's step 5 so the agent can answer the creator's question about where the API key is kept (for example, that it stays out of the world repo), and changes nothing unrelated.
-    - The pull request's description gives the reason (the creator asked where the key is kept and the skill couldn't answer) and names the run (a link to the fog-treaty world).
+    - The pull request changes world-new's step 9 so the agent can answer the creator's question about making the repo public later, and changes nothing unrelated.
+    - The pull request's description gives the reason (the creator asked whether the repo could be made public and the skill couldn't answer) and names the run (a link to the fog-treaty world).

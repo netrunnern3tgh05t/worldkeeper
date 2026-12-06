@@ -1,6 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { GenerationMode } from "./settings.js";
+import { readApiKey } from "./api-key.js";
+import { googleGenerator } from "./google-image.js";
+import type { Settings } from "./settings.js";
 import { ITERATIONS_FOLDER } from "./visual.js";
 
 /** What to generate: an assembled prompt, and the images it should start from (a locked concept art piece, for a derived form). */
@@ -20,14 +22,14 @@ export type GenerateResult = { mode: "live"; images: string[] } | { mode: "manua
 
 /**
  * The generator adapter interface. world.yaml's `generation` picks the implementation: `manual`, or `live`
- * with an adapter for an image model. Every implementation saves the request in the round's folder.
+ * with an adapter for an image model. The request is saved in the round's folder before it runs (saveRequest).
  */
 export interface Generator {
   generate(request: GenerateRequest): Promise<GenerateResult>;
 }
 
-/** Save the request in the round's folder: prompt.txt, the reference images in references/, and references.txt listing where they came from. */
-function saveRequest({ prompt, references, dir }: GenerateRequest) {
+/** Save the request in the round's folder, before any generator runs: prompt.txt, the reference images in references/, and references.txt listing where they came from. */
+export function saveRequest({ prompt, references, dir }: GenerateRequest) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "prompt.txt"), `${prompt}\n`);
   if (references.length === 0) return;
@@ -39,7 +41,6 @@ function saveRequest({ prompt, references, dir }: GenerateRequest) {
 /** Manual mode: the creator runs the prompt in their own generator, and brings the results back into the round's folder. */
 export const manualGenerator: Generator = {
   async generate(request) {
-    saveRequest(request);
     const refs =
       request.references.length > 0 ? `\nGive it these reference images too (copied into the round's references/ folder):\n${request.references.map((r) => `  ${r}`).join("\n")}\n` : "";
     return {
@@ -52,19 +53,24 @@ export const manualGenerator: Generator = {
   },
 };
 
-/** The live adapter for an image model, when one is available. None yet: the Google image adapter goes here. */
-const liveAdapter = (): Generator | undefined => undefined;
-
-/** The generator for a generation mode, and a note when live falls back to manual. */
-export function generatorFor(mode: GenerationMode): { generator: Generator; note?: string } {
-  if (mode === "manual") return { generator: manualGenerator };
-  const live = liveAdapter();
-  return live ? { generator: live } : { generator: manualGenerator, note: "This world is set to live generation, but no live generator is available yet: running manually." };
+/**
+ * The world's generator: manual, or live through the Google image adapter when the world has an API key.
+ * A live world without a key runs manually, with a note saying so.
+ */
+export function generatorFor(worldDir: string, settings: Settings): { generator: Generator; note?: string } {
+  if (settings.generation === "manual") return { generator: manualGenerator };
+  const key = readApiKey(worldDir);
+  return key
+    ? { generator: googleGenerator(key, settings.imageModel) }
+    : { generator: manualGenerator, note: "This world is set to live generation, but it has no API key yet: running manually. The creator adds one by running world-key in their own terminal." };
 }
+
+/** A round's folder name in visual/iterations/: round-<n>. */
+export const ROUND_FOLDER = /^round-(\d+)$/;
 
 /** The next round's folder: visual/iterations/round-<n>, one past the highest there is. */
 export function nextRound(worldDir: string): string {
   const dir = join(worldDir, ITERATIONS_FOLDER);
-  const taken = existsSync(dir) ? readdirSync(dir).flatMap((d) => /^round-(\d+)$/.exec(d)?.slice(1).map(Number) ?? []) : [];
+  const taken = existsSync(dir) ? readdirSync(dir).flatMap((d) => ROUND_FOLDER.exec(d)?.slice(1).map(Number) ?? []) : [];
   return join(dir, `round-${Math.max(0, ...taken) + 1}`);
 }

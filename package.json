@@ -23,7 +23,8 @@
     "world-retro-pr": "dist/cli/world-retro-pr.js",
     "world-prompt": "dist/cli/world-prompt.js",
     "world-generate": "dist/cli/world-generate.js",
-    "world-lock": "dist/cli/world-lock.js"
+    "world-lock": "dist/cli/world-lock.js",
+    "world-key": "dist/cli/world-key.js"
   },
   "files": [
     "dist",

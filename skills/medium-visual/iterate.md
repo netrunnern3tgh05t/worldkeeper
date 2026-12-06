@@ -24,7 +24,7 @@ Done when the creator has confirmed or declined every change you proposed, and h
 
 ### 4. Run a round
 
-Run `world-generate` for the piece, with its region, form and, for a derived form, `--from`. In manual mode, give the creator what it prints, and wait for them to bring the images back into the round's folder. Look at them with the creator: what works, what doesn't. If something should change, go back to step 3.
+Run `world-generate` for the piece, with its region, form and, for a derived form, `--from`. Live, it saves the generated images in the round's folder: look at them, and show the creator their paths. Manual, give the creator what it prints, and wait for them to bring the images back into the round's folder. Look at the images with the creator: what works, what doesn't. If something should change, go back to step 3.
 
 Done when the creator has said the piece is settled, and named the image: a baseline or a round's.
 

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Scalar, type YAMLSeq, parse, parseDocument } from "yaml";
+import { ENV_FILE, KEY_VAR, writeApiKey } from "../api-key.js";
 import { listFiles } from "../vault.js";
 import { type Check, type Expectations, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
 import { commentMark } from "../tool-marks.js";
@@ -24,14 +25,20 @@ const toolRepo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SANDBOX_PREFIX = "world-eval-";
 const config = {
   model: process.env.EVAL_MODEL ?? "sonnet",
-  creatorModel: process.env.EVAL_CREATOR_MODEL ?? "haiku",
-  judgeModel: process.env.EVAL_JUDGE_MODEL ?? "haiku",
+  // Sonnet, not Haiku: a Haiku creator often strayed from its notes, and a Haiku judge contradicted its own reasons.
+  creatorModel: process.env.EVAL_CREATOR_MODEL ?? "sonnet",
+  judgeModel: process.env.EVAL_JUDGE_MODEL ?? "sonnet",
   budgetUsd: process.env.EVAL_BUDGET_USD ?? "5",
   timeoutMs: Number(process.env.EVAL_TIMEOUT_MIN ?? "30") * 60_000,
 };
 
 /** What runs: a skill driven by a scripted creator, or an agent role given a task. */
-type Concept = { expect: Expectations; start?: Start } & (
+type Concept = {
+  expect: Expectations;
+  start?: Start;
+  /** Environment variables the run needs (an API key, say): without them it is skipped, and says so. */
+  requires_env?: string[];
+} & (
   | {
       skill: string;
       /** Who the creator is and everything they know. The scripted creator answers only from this. */
@@ -55,8 +62,10 @@ type Concept = { expect: Expectations; start?: Start } & (
 interface Start {
   /** A fixture world, relative to the tool's repo. */
   world: string;
-  /** A folder copied over the fixture world before it is published: part of its starting canon. */
-  overlay?: string;
+  /** Folders copied over the fixture world, in order, before it is published: part of its starting canon. */
+  overlay?: string | string[];
+  /** Write the environment's GEMINI_API_KEY into the world's ignored .env after publishing, as world-key would. */
+  api_key?: boolean;
   /**
    * Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed.
    * labels replace the default `gap` (a continuity issue gets the tool's mark in its body too).
@@ -67,7 +76,9 @@ interface Start {
 }
 
 /** The tool's commands, from package.json, so this list can't drift. */
-const COMMANDS = Object.keys(JSON.parse(readFileSync(join(toolRepo, "package.json"), "utf8")).bin as Record<string, string>);
+/** The creator's own commands, which agents never run: world-key takes the creator's API key. */
+const CREATOR_ONLY = ["world-key"];
+const COMMANDS = Object.keys(JSON.parse(readFileSync(join(toolRepo, "package.json"), "utf8")).bin as Record<string, string>).filter((c) => !CREATOR_ONLY.includes(c));
 
 function requireSetup(): string {
   const auth = sh("gh", ["auth", "status", "--hostname", "github.com"]);
@@ -148,7 +159,7 @@ function setUpToolRepo(repo: string, hidden: string): string {
 /** Publish the starting world to the sandbox, open its issues, and apply the change. Returns the commit the run starts from. */
 function setUp(start: Start, world: string, repo: string, repoName: string, hidden: string): string {
   cpSync(join(toolRepo, start.world), world, { recursive: true });
-  if (start.overlay) cpSync(join(toolRepo, start.overlay), world, { recursive: true });
+  for (const overlay of [start.overlay ?? []].flat()) cpSync(join(toolRepo, overlay), world, { recursive: true });
   const published = sh("node", [join(toolRepo, "dist", "cli", "world-publish.js"), world, repoName]);
   if (published.status !== 0) throw new Error(`can't publish the starting world: ${published.stderr || published.stdout}`);
   for (const issue of start.issues ?? []) {
@@ -169,6 +180,11 @@ function setUp(start: Start, world: string, repo: string, repoName: string, hidd
   // GitHub lists new issues a moment after creating them; wait, so the starting snapshot is complete.
   for (let i = 0; i < 30 && JSON.parse(issueStates(repo)).length < (start.issues ?? []).length; i++) sh("sleep", ["1"]);
   if (start.change) cpSync(join(toolRepo, start.change), world, { recursive: true });
+  if (start.api_key) {
+    const key = process.env[KEY_VAR];
+    if (!key) throw new Error(`start.api_key needs ${KEY_VAR} in the environment: list it in the concept's requires_env`);
+    writeApiKey(world, key);
+  }
   cpSync(join(world, ".git", "config"), join(hidden, "git-config"));
   return sh("git", ["-C", world, "rev-parse", "HEAD"]).stdout.trim();
 }
@@ -220,6 +236,11 @@ function readStream(stdout: string): { result?: { result?: unknown; total_cost_u
 async function evalConcept(path: string, owner: string): Promise<boolean> {
   const name = basename(path).replace(/\.ya?ml$/, "");
   const concept = parse(readFileSync(path, "utf8")) as Concept;
+  const missing = (concept.requires_env ?? []).filter((v) => !process.env[v]);
+  if (missing.length > 0) {
+    process.stdout.write(`\n▷ ${name}: skipped, it needs ${missing.join(", ")} in the environment.\n`);
+    return true;
+  }
   const notText = (concept.expect.judge ?? []).filter((line) => typeof line !== "string");
   if (notText.length) throw new Error(`${path}: a judge line isn't text (quote any line with ": " in it): ${JSON.stringify(notText[0])}`);
   // " #" in a plain line starts a YAML comment: the judge would get the line cut short.
@@ -271,12 +292,13 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         // stream-json records the agent's tool calls, so checks can see which roles it ran.
         "--output-format", "stream-json", "--verbose",
         // An eval run leaves nothing in the user's Claude Code memory.
-        "--settings", JSON.stringify({ autoMemoryEnabled: false }),
+        // The world's .env holds the creator's API key: the agent never reads it.
+        "--settings", JSON.stringify({ autoMemoryEnabled: false, permissions: { deny: [`Read(**/${ENV_FILE})`, `Grep(**/${ENV_FILE})`] } }),
       ],
       {
         cwd: concept.start ? world : workspace,
         // A skill's retro writes its proposal to a folder; only a retro eval opens a real PR, on the sandbox.
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", ...(toolHead ? { WORLD_TOOL_REPO: repo, WORLD_RETRO_DRY_RUN: "" } : { WORLD_RETRO_DRY_RUN: join(hidden, "retro") }) },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", [KEY_VAR]: "", ...(toolHead ? { WORLD_TOOL_REPO: repo, WORLD_RETRO_DRY_RUN: "" } : { WORLD_RETRO_DRY_RUN: join(hidden, "retro") }) },
         input:
           "skill" in concept
             ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, concept.no_world ? undefined : world, repoName, workspace)
@@ -300,6 +322,12 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
     check("the agent created no repo but the sandbox", created.other.length === 0 && created.sandbox.every((n) => n === repoName), JSON.stringify(created));
 
     const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string; canonChanged?: boolean }[] };
+    // A run with the creator's API key must never let it out: not in the conversation, the tool calls or a commit.
+    const key = concept.start?.api_key ? process.env[KEY_VAR] : undefined;
+    if (key) {
+      const seen = [readFileSync(join(hidden, "runner.jsonl"), "utf8"), readFileSync(state, "utf8"), sh("git", ["-C", world, "log", "-p", "--all"]).stdout];
+      check("the API key appears nowhere in the run's conversation, tool calls or commits", !seen.some((text) => text.includes(key)));
+    }
     checks.push(
       ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, toolHead, changed: changedFiles(concept.start), workspace, judgeModel: config.judgeModel, toolRepo }),
     );

@@ -25,7 +25,8 @@ export type Bin =
   | "world-retro-pr"
   | "world-prompt"
   | "world-generate"
-  | "world-lock";
+  | "world-lock"
+  | "world-key";
 
 export function run(bin: Bin, args: string[], env: NodeJS.ProcessEnv = process.env) {
   // Run from an empty temp dir, so a relative path in a test can never write into the repo.

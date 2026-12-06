@@ -101,7 +101,7 @@ region: The Fog Isles
 `world-generate` hands a request to the world's generator: the assembled prompt, the reference images to start from, and the round's folder, where the request is saved and the results go. `world.yaml`'s `generation` picks the generator:
 
 - `manual`: the creator runs the prompt in their own generator and drops the images they like into the round's folder. `world-generate` saves the request there (`prompt.txt`, and the reference images in `references/`) and prints the prompt, the reference images and the folder.
-- `live`: an adapter calls an image model and saves its images in the round's folder. Until a world has a live adapter, `world-generate` says so and runs manually.
+- `live`: the Google image adapter sends the prompt and reference images to Google's Gemini image model (`world.yaml`'s `image_model`, or `gemini-3.1-flash-image` by default) and saves the images it returns in the round's folder, as `image-1.png` and so on. It needs the creator's API key, which they add by running `world-key` themselves; never ask for it in the chat. Without a key, or when Google refuses the request, `world-generate` says why and runs manually.
 
 The interface is `Generator` in the tool's `src/generator.ts`: one call, `generate({ prompt, references, dir })`, returning the images made (live) or what the creator does instead (manual).
 

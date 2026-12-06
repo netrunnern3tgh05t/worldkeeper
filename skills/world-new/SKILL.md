@@ -61,7 +61,7 @@ Done when `world-check <folder> --json` reports no `purpose-` problems.
 
 Ask how they will make images for this world:
 
-- **live**: the tool calls an image generator during visual sessions. It needs an API key for a Google image model, which a later setup step stores safely.
+- **live**: the tool calls Google's image model during visual sessions. It needs the creator's Google Gemini API key, which they add themselves, whenever they like, by running `world-key <folder>` in a terminal window of their own (not through you, and not with Claude Code's `!`, which can't hide what they type): it asks for the key without showing it, checks it, and keeps it in the world's `.env`, which git ignores, so it never reaches the repo or its collaborators. The key never goes through the chat. Until there is one, live sessions run manually.
 - **manual**: they run prompts in their own generator and bring results back. This always works, and it is the default.
 
 Write their choice as `generation: live` or `generation: manual` in `world.yaml`.

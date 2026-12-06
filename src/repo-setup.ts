@@ -26,6 +26,9 @@ const readLines = (path: string) =>
 /** `/visual/iterations` and `visual/iterations/` ignore the same thing here. */
 const normaliseRule = (rule: string) => rule.replace(/^\//, "").replace(/\/$/, "");
 
+/** Whether the world's .gitignore has the rule (as world-check reads it): works before the world is a git repo. */
+export const ignoresRule = (worldDir: string, rule: string) => readLines(join(worldDir, ".gitignore")).map(normaliseRule).includes(normaliseRule(rule));
+
 /** Check that the world tracks images and 3D files with LFS and ignores scratch files and secrets. */
 export function checkRepoSetup(worldDir: string): Problem[] {
   const problems: Problem[] = [];
@@ -40,8 +43,7 @@ export function checkRepoSetup(worldDir: string): Problem[] {
     });
   }
 
-  const ignored = readLines(join(worldDir, ".gitignore")).map(normaliseRule);
-  const missing = IGNORE_RULES.filter((r) => !ignored.includes(normaliseRule(r.rule))).map((r) => r.rule);
+  const missing = IGNORE_RULES.filter((r) => !ignoresRule(worldDir, r.rule)).map((r) => r.rule);
   if (missing.length > 0) {
     problems.push({
       code: "ignore-missing-rule",

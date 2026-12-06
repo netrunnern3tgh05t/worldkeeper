@@ -37,7 +37,7 @@ Done when each point of friction is either a reason to change the skill, or set 
 
 ### 3. Propose
 
-If there is a reason to change the skill, write the smallest change that removes the friction: edits to files in `skills/`, `agents/` or `reference/`, written as the files already are. Put every edit of this run in one proposal file, in a temporary folder outside the world and the tool's repo:
+If there is a reason to change the skill, write the smallest change that removes the friction: edits to files in `skills/`, `agents/` or `reference/`, written as the files already are. Put every edit of this run in one proposal file, in a temporary folder outside the world and the tool's repo. Make it a new file for this run, named for the skill and the time (`retro-world-new-20261206-1154.yml`): other runs leave their proposals behind, and an old file would send their change instead of yours. Check the name isn't taken before you write it:
 
 ```yaml
 skill: world-new

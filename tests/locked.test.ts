@@ -116,12 +116,12 @@ describe("world-generate (manual mode)", () => {
     expect(readFileSync(join(made.dir, "references.txt"), "utf8").trim()).toBe(join(dir, REFS, "Harbour at Dusk.png"));
   });
 
-  it("runs manually, saying so, when the world is set to live but no live generator is available", () => {
+  it("runs manually, saying so, when the world is set to live but has no API key", () => {
     const dir = unlockedWorld();
     edit(dir, "world.yaml", (t) => t.replace("generation: manual", "generation: live"));
     const result = generate(dir, "the harbour at dusk");
     expect(result.status).toBe(0);
-    expect(result.stdout).toMatch(/no live generator/i);
+    expect(result.stdout).toMatch(/no API key/i);
     expect(existsSync(join(dir, "visual", "iterations", "round-1", "prompt.txt"))).toBe(true);
   });
 
