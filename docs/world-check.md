@@ -73,10 +73,21 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `ignore-missing-rule` | `.gitignore` doesn't ignore `visual/iterations/` or `.env`. |
 | `settings-missing` | The world has no `world.yaml`. |
 | `settings-invalid` | `world.yaml` isn't valid YAML, or its `generation` isn't `live` or `manual`. |
+| `visual-missing-section` | `visual/Style Bible.md` has no `## Global`, `## Shape Language`, `## Materials` or `## Form: Concept Art` (in `field`). Checked only when the bible exists. |
+| `visual-unknown-section` | A `##` section of the style bible isn't one of Global, Region: &lt;name&gt;, Shape Language, Materials, Form: &lt;name&gt;. |
+| `visual-duplicate-section` | A style bible section, or a material, appears twice; names that differ only in case or punctuation count as the same. |
+| `visual-missing-prompt` | `## Global`, a region or a form has no `> [!prompt]` block, or an empty one. |
+| `visual-extra-prompt` | A layer or form has more than one prompt block. |
+| `visual-shape-missing` | The shape language lacks `Proportions`, `Silhouettes`, `Edges` or `Dimensions` (in `field`). |
+| `visual-material-invalid` | `## Materials` names no material, or a material lacks a base color, or its roughness or metallic doesn't start with a number from 0 to 1 (`field`: `<material>: <label>`). |
+| `visual-unexpected-file` | A file in `visual/` other than the style bible, `visual/references/` (locked references) and `visual/iterations/`. |
+| `reference-missing-image` | A note in `references/` has no image of its own name beside it (`harbour.md` needs `harbour.png`, `.jpg` or `.webp`). |
+| `reference-invalid-note` | A reference note lists nothing under `## Liked`. |
+| `reference-unresolved-link` | A `## Liked` item doesn't end with a link to a style bible section or material (or isn't the lone `nothing`). |
 
 Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
 
-The rules are described in [reference/canon.md](../reference/canon.md).
+The rules are described in [reference/canon.md](../reference/canon.md); the style bible's and the reference notes' in [reference/visual.md](../reference/visual.md).
 
 ## Gap candidates (`gaps`)
 

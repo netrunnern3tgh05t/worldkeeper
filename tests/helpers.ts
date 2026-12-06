@@ -22,7 +22,8 @@ export type Bin =
   | "world-session-start"
   | "world-agenda"
   | "world-seed"
-  | "world-retro-pr";
+  | "world-retro-pr"
+  | "world-prompt";
 
 export function run(bin: Bin, args: string[], env: NodeJS.ProcessEnv = process.env) {
   // Run from an empty temp dir, so a relative path in a test can never write into the repo.

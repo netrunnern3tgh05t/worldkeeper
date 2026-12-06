@@ -1,9 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PURPOSE_FILE } from "./purpose.js";
-import { NON_ELEMENT_CANON_FOLDERS, type TypeDef } from "./schema.js";
-
-const VISUAL_FOLDER = NON_ELEMENT_CANON_FOLDERS[0];
+import type { TypeDef } from "./schema.js";
+import { VISUAL_FOLDER } from "./visual.js";
 
 export const AGENTS_FILE = "AGENTS.md";
 
@@ -12,7 +11,7 @@ export const AGENTS_FILE = "AGENTS.md";
  * novel, art, 3D) without the tool. Generated: regenerate it when the canon schema or
  * the visual style bible changes.
  */
-export function downstreamAgents(types: readonly TypeDef[]): string {
+export function downstreamAgents(types: readonly TypeDef[], visualGuide = false): string {
   const folders = types.map((t) => `- \`${t.folder}/\`: ${t.type} elements (${t.subtypes.map((s) => s.name).join(", ")})`);
   return `# Agent instructions for this world
 
@@ -26,7 +25,7 @@ You make content from this world. These rules come first.
 2. **Respect secret audiences.** The body of each element is what people in the world believe. The truth is in \`> [!secret] audience: ...\` callouts. Use a secret only if your audience is listed on it: \`gm\` (game masters), \`players\`, or \`reader-after-<point>\` (readers who are past that point). Otherwise write as if you don't know it, and never hint at it.
 3. **Never invent material that contradicts canon.** Everything you state about the world agrees with canon.
 4. **Turn missing facts into questions.** When your work needs a fact canon doesn't settle (a place's ruler, a faction's goal), leave it open in your output and raise it as a question for the creator: a GitHub issue with the \`gap\` label, saying what you need and why.
-5. **Use the locked visual references.** For any image or 3D asset, start from the locked visual references and the style bible in \`${VISUAL_FOLDER}/\`, never from your own idea of the world's look.
+5. **Use the locked visual references.** For any image or 3D asset, start from the locked visual references and the style bible in \`${VISUAL_FOLDER}/\`, never from your own idea of the world's look.${visualGuide ? " \`VISUAL.md\` says how to assemble an image prompt from the style bible." : ""}
 6. **Read texts as in-world artifacts.** Elements in \`texts/\` are myths, rumours and letters told by a \`narrator\`. Their \`reliability\` (\`true\`, \`partial\` or \`false\`) says how far to trust them; \`truth\` links to the element whose secret holds what really happened.
 
 ## Where things are
@@ -39,6 +38,6 @@ Each element's frontmatter gives its \`name\`, \`type\`, \`subtype\`, and links:
 `;
 }
 
-export function writeAgentsFile(worldDir: string, types: readonly TypeDef[]): void {
-  writeFileSync(join(worldDir, AGENTS_FILE), downstreamAgents(types));
+export function writeAgentsFile(worldDir: string, types: readonly TypeDef[], visualGuide = false): void {
+  writeFileSync(join(worldDir, AGENTS_FILE), downstreamAgents(types, visualGuide));
 }

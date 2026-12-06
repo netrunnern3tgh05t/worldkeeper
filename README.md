@@ -12,14 +12,15 @@ The package provides these commands:
 - `world-templates [world-dir]` regenerates the templates after the world adds its own types.
 - `world-publish <world-dir> [repo]` puts the world on GitHub as a private repo, with Git LFS and the ticket labels.
 - `world-preflight [world-dir] [--json]` checks that the world's tickets can live on GitHub, and says how to fix it if not.
-- `world-agents [world-dir]` rewrites the world's `AGENTS.md`: the rules for agents that make content from it.
+- `world-agents [world-dir]` rewrites the world's `AGENTS.md`: the rules for agents that make content from it; with a style bible, also `VISUAL.md`, how image agents assemble a prompt from it.
 - `world-conflict <world-dir> <conflict.yaml>` raises a continuity conflict on GitHub: see [docs/github.md](docs/github.md).
 - `world-inbox`, `world-commit`, `world-gap` read what a sync must process, make its one commit (or a session's), and open gap issues; `world-session-start` starts a session's log, and `world-agenda` lists what it works through: see [docs/github.md](docs/github.md).
 - `world-seed <seed-doc> [--json]` checks a seed doc from `world-explore` against [reference/seed.md](reference/seed.md).
+- `world-prompt [world-dir] "<subject>" [--region <name>] [--form <name>]` assembles an image prompt from the world's style bible: global + region + form + subject. See [reference/visual.md](reference/visual.md).
 - `world-retro-pr <proposal.yaml>` opens the retro's proposed change to the skills as a PR on the tool repo, on its own `retro/` branch: it never pushes to the default branch or merges.
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 
-The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-explore` explores an idea into a seed doc before any world exists, `world-session` runs a live creative session, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed; the session's `sparring-partner` and `scribe`; and the `retro`, which ends every skill run and proposes skill changes as pull requests for you to review.
+The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-explore` explores an idea into a seed doc before any world exists, `world-session` runs a live creative session, `medium-visual` builds the visual style bible from canon and the creator's reference images, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed; the session's `sparring-partner` and `scribe`; and the `retro`, which ends every skill run and proposes skill changes as pull requests for you to review.
 - `world-check [world-dir] [--fix] [--json]` validates a world repo, with readable or machine-readable output; `--fix` first repairs what is mechanical. `world-check gaps [world-dir]` lists the gap candidates.
 
 The package isn't on npm yet. Until it is, run the commands from a clone of this repo:

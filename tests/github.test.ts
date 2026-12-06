@@ -61,13 +61,13 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
   }, 120_000);
 
   it("tracks images with Git LFS", () => {
-    writeFileSync(join(world, "visual", "anchor.png"), Buffer.from("89504e470d0a1a0a", "hex"));
-    git(world, "add", "visual/anchor.png");
+    writeFileSync(join(world, "references", "anchor.png"), Buffer.from("89504e470d0a1a0a", "hex"));
+    git(world, "add", "references/anchor.png");
     git(world, "commit", "-q", "-m", "Lock a reference");
     git(world, "push", "-q");
-    expect(git(world, "lfs", "ls-files", "--name-only")).toContain("visual/anchor.png");
+    expect(git(world, "lfs", "ls-files", "--name-only")).toContain("references/anchor.png");
     // On GitHub the file itself is an LFS pointer, not the image.
-    const stored = gh("api", `repos/${repo}/contents/visual/anchor.png`, "--jq", ".content");
+    const stored = gh("api", `repos/${repo}/contents/references/anchor.png`, "--jq", ".content");
     expect(Buffer.from(stored, "base64").toString("utf8")).toMatch(/^version https:\/\/git-lfs\.github\.com\/spec\/v1/);
   }, 120_000);
 
@@ -195,12 +195,15 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     writeFileSync(join(world, "places", "Greyhaven.md"), "---\nname: Greyhaven\ntype: place\nsubtype: settlement\n---\n\n# Greyhaven\n\nThe only harbour that ships can find by night.\n\n> [!sparks]\n> - Who rules it?\n");
     // A new element, uncommitted.
     writeFileSync(join(world, "places", "Pier.md"), "---\nname: Pier\ntype: place\nsubtype: building\n---\n\n# Pier\n\n> [!sparks]\n> - Who built it?\n");
+    // The style bible is canon too: a hand edit to it is one.
+    mkdirSync(join(world, "visual"), { recursive: true });
+    copyFileSync(join(fixture("visual-valid"), "visual", "Style Bible.md"), join(world, "visual", "Style Bible.md"));
 
     const inbox = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
     const answered = inbox.answers.find((a: { number: number }) => a.number === number);
     expect(answered).toMatchObject({ number, title: "Who lights the harbour?", state: "CLOSED", comments: [expect.objectContaining({ body: "The Lantern Guild." })] });
     // Earlier tests' issues: the continuity ones carry only tool comments or were answered before them.
-    expect(inbox.hand_edits).toEqual(expect.arrayContaining([{ file: "places/Pier.md", change: "added" }]));
+    expect(inbox.hand_edits).toEqual(expect.arrayContaining([{ file: "places/Pier.md", change: "added" }, { file: "visual/Style Bible.md", change: "added" }]));
 
     const committed = run("world-commit", [world, "--issues", String(number), "--json"]);
     expect(committed.stderr).toBe("");
@@ -252,6 +255,7 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     const input = join(tempDir(), "conflict.yaml");
     writeFileSync(input, JSON.stringify({ issue: Number(number), change: "It went dark.", conflicts: [{ file: "places/Greyhaven.md", quote: "The only harbour" }], fixes: ["a", "b"] }));
     expect(run("world-conflict", [world, input]).status).toBe(0);
+    settle(() => gh("api", `repos/${repo}/issues?state=all&per_page=100`, "--jq", ".[].number").split("\n").includes(number));
 
     const refused = run("world-commit", [world, "--issues", number, "--json"]);
     expect(refused.status).toBe(1);

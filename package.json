@@ -20,7 +20,8 @@
     "world-session-start": "dist/cli/world-session-start.js",
     "world-agenda": "dist/cli/world-agenda.js",
     "world-seed": "dist/cli/world-seed.js",
-    "world-retro-pr": "dist/cli/world-retro-pr.js"
+    "world-retro-pr": "dist/cli/world-retro-pr.js",
+    "world-prompt": "dist/cli/world-prompt.js"
   },
   "files": [
     "dist",

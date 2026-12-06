@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { canonElements } from "../canon-elements.js";
 import { readFrontmatter } from "../frontmatter.js";
 import { MOTIVATOR_TICKET_TITLE, findMotivators } from "../motivators.js";
+import { VISUAL_GUIDE } from "../visual-guide.js";
+import { REFERENCE_IMAGES_FOLDER, STYLE_BIBLE, readStyleBible, sameName, unreviewedReferences } from "../visual.js";
 import { judge } from "./judge.js";
 import { sh } from "./shell.js";
 
@@ -54,6 +56,8 @@ export interface Expectations {
   motivators?: { name: string; subtype: string }[];
   /** The workspace holds a seed doc that world-seed accepts, with at least these many motivators and open questions. */
   seed_doc?: { min_motivators?: number; min_questions?: number };
+  /** visual/Style Bible.md: committed, world-check-clean, with a global layer, at least this many regions and materials, these forms; world-prompt assembles global + region + form + subject from it; every reference image has its note. */
+  style_bible?: { min_regions?: number; min_materials?: number; forms?: string[] };
   /** Issues still open after the run. */
   issues_open?: number[];
   /** The run opened at least one gap issue (labelled `primary` too, with primary: true). */
@@ -122,6 +126,10 @@ export function issueStates(repo: string): string {
   return list.stdout.trim();
 }
 
+/** The notes on the creator's reference images: what they liked, and where it went. */
+const referenceNotes = (world: string) =>
+  existsSync(join(world, REFERENCE_IMAGES_FOLDER)) ? readdirSync(join(world, REFERENCE_IMAGES_FOLDER)).filter((f) => f.endsWith(".md")).map((f) => `${REFERENCE_IMAGES_FOLDER}/${f}`) : [];
+
 const node = (toolRepo: string, cli: string, args: string[]) => sh("node", [join(toolRepo, "dist", "cli", `${cli}.js`), ...args]);
 
 /** The world's session logs (from world-session-start), as paths in the world. */
@@ -170,6 +178,8 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   const { world, repo, toolRepo } = run;
 
   const git = (...args: string[]) => sh("git", ["-C", world, ...args]);
+  /** The file is in git, with nothing uncommitted. */
+  const isCommitted = (file: string) => git("status", "--porcelain", "--", file).stdout.trim() === "" && git("ls-files", file).stdout.trim() !== "";
   if (run.startHead && !run.mayCommit) {
     const head = git("rev-parse", "HEAD").stdout.trim();
     check("the agent made no commit", head === run.startHead, `HEAD moved to ${head}`);
@@ -343,7 +353,31 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     const path = join(world, "AGENTS.md");
     const current = existsSync(path) ? readFileSync(path, "utf8") : "";
     check("AGENTS.md is regenerated for the current canon", current !== "" && current === readFileSync(join(copy, "AGENTS.md"), "utf8"));
-    check("AGENTS.md is committed", git("status", "--porcelain", "--", "AGENTS.md").stdout.trim() === "" && git("ls-files", "AGENTS.md").stdout.trim() !== "");
+    check("AGENTS.md is committed", isCommitted("AGENTS.md"));
+    // With a style bible, VISUAL.md too; without one, none.
+    const guide = (dir: string) => (existsSync(join(dir, VISUAL_GUIDE)) ? readFileSync(join(dir, VISUAL_GUIDE), "utf8") : "");
+    check(`${VISUAL_GUIDE} is what world-agents writes now`, guide(world) === guide(copy), guide(copy) ? "expected one" : "expected none");
+    if (guide(copy)) check(`${VISUAL_GUIDE} is committed`, isCommitted(VISUAL_GUIDE));
+  }
+
+  if (expect.style_bible) {
+    const want = expect.style_bible;
+    const path = join(world, STYLE_BIBLE);
+    const bible = existsSync(path) ? readStyleBible(readFileSync(path, "utf8")) : undefined;
+    check(`${STYLE_BIBLE} exists and is committed`, bible !== undefined && isCommitted(STYLE_BIBLE));
+    if (bible) {
+      check("the style bible has no problems", bible.problems.length === 0, JSON.stringify(bible.problems).slice(0, 400));
+      check("the style bible has a global layer", bible.global?.prompt !== undefined);
+      check(`the style bible has at least ${want.min_regions ?? 0} region layers`, bible.regions.length >= (want.min_regions ?? 0), bible.regions.map((r) => r.name).join(", "));
+      check(`the style bible names at least ${want.min_materials ?? 0} materials`, bible.materials.length >= (want.min_materials ?? 0), bible.materials.map((m) => m.name).join(", "));
+      for (const form of want.forms ?? []) check(`the style bible has the ${form} form`, bible.forms.some((f) => sameName(f.name, form)), bible.forms.map((f) => f.name).join(", "));
+      const region = bible.regions[0]?.name;
+      const assembled = node(toolRepo, "world-prompt", [world, "a lone figure", ...(region ? ["--region", region] : []), "--json"]);
+      const layers = assembled.status === 0 ? (JSON.parse(assembled.stdout).blocks as { layer: string }[]).map((b) => b.layer) : [];
+      check("world-prompt assembles global + region + form + subject", layers.join(",") === (region ? "global,region,form,subject" : "global,form,subject"), assembled.stdout.slice(0, 400) || assembled.stderr.slice(0, 400));
+    }
+    const unreviewed = unreviewedReferences(world);
+    check("every reference image has its note", unreviewed.length === 0, unreviewed.join(", "));
   }
 
   if (expect.history_excludes) {
@@ -418,7 +452,7 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
 
   if (expect.judge?.length) {
     const worldFiles = existsSync(world)
-      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), ...sessionLogs(world)]
+      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), STYLE_BIBLE, ...referenceNotes(world), ...sessionLogs(world)]
           .filter((f) => existsSync(join(world, f)))
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
       : ["(no world was written)"];

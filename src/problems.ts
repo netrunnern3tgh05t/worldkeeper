@@ -19,7 +19,18 @@ export type ProblemCode =
   | "lfs-missing-tracking"
   | "ignore-missing-rule"
   | "settings-missing"
-  | "settings-invalid";
+  | "settings-invalid"
+  | "visual-missing-section"
+  | "visual-unknown-section"
+  | "visual-duplicate-section"
+  | "visual-missing-prompt"
+  | "visual-extra-prompt"
+  | "visual-shape-missing"
+  | "visual-material-invalid"
+  | "visual-unexpected-file"
+  | "reference-missing-image"
+  | "reference-invalid-note"
+  | "reference-unresolved-link";
 
 export interface Problem {
   /** Stable identifier of the defect class. */

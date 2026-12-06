@@ -44,6 +44,12 @@ describe("world-scaffold", () => {
     }
   });
 
+  it("creates the references folder, where the creator drops reference images, kept in git while empty", () => {
+    const dir = tempDir();
+    run("world-scaffold", [dir]);
+    expect(existsSync(join(dir, "references", ".gitkeep"))).toBe(true);
+  });
+
   it("refuses to overwrite an existing world", () => {
     const dir = tempDir();
     writeFileSync(join(dir, "PURPOSE.md"), "mine");

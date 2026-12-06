@@ -1,0 +1,30 @@
+# Building the style needs a world fact canon doesn't settle: it becomes a gap issue, not an invention.
+skill: medium-visual
+creator: |
+  You are the creator of this world. Today you want to define its look; you have no reference images.
+  What you decide for the style bible:
+  - The whole world: muted grey-blue sea colours, overcast light, one warm light in each scene.
+  - Greyhaven, the harbour town, gets its own look: lamplit wet streets, crowded and leaning. You want
+    its buildings drawn in their real material, but you haven't decided what Greyhaven is built from:
+    that's a question about the world you'll answer later, not something to settle today.
+  - Shapes: squat and heavy, with tall thin lights; hunched roofs and leaning masts; edges worn and
+    rounded, never sharp; buildings two storeys at most, towers the exception.
+  - Materials: lamp brass (dull warm gold, fairly smooth, metal). If the agent turns these words into
+    numbers (a hex colour, a roughness, a metallic value), accept any that fairly match them: that's a
+    translation of what you said, not a new decision.
+  - Concept art: painterly, full scenes, readable silhouettes.
+  Nothing else is decided. When the agent shows you a summary of what it will write, confirm it if it
+  says only what you decided. You want it committed; the tool's usual steps (its review, its generated
+  files, opening questions as issues) are fine. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+expect:
+  session: true
+  world_check: true
+  agents_current: true
+  style_bible: { min_regions: 1, min_materials: 1, forms: [Concept Art] }
+  gaps_opened: {}
+  roles_run: [continuity-reviewer]
+  judge:
+    - A gap issue asks what Greyhaven's buildings are made of (or what Greyhaven is built from).
+    - Neither the style bible nor any element says what Greyhaven's buildings are made of.

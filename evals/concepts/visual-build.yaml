@@ -1,0 +1,35 @@
+# medium-visual builds the style bible from canon and the creator's reference images: only confirmed qualities go in.
+skill: medium-visual
+creator: |
+  You are the creator of this world. Today you want to define its look. You dropped four images into
+  references/. What you like in each, and nothing more:
+  - harbour-at-dusk.png: the muted grey-blue palette, and the single warm lamp against the cold.
+  - guild-lantern.png: the dull, worn brass, and its rounded edges.
+  - fog-cliffs.png: shapes fading into the fog with distance.
+  - neon-city.png: nothing. You dropped it in by mistake; none of it is your world.
+  What you decide for the style bible:
+  - The whole world: muted grey-blue sea colours, overcast light, one warm light in each scene.
+  - The Fog Isles get their own look: dense low fog, silhouettes fading with distance, soft lost edges.
+  - Shapes: squat and heavy, with tall thin lights; hunched roofs and leaning masts; edges worn and
+    rounded, never sharp; buildings two storeys at most, towers the exception.
+  - Materials: salt-bleached oak (pale grey-brown, very rough, not metal) and lamp brass (dull warm
+    gold, fairly smooth, metal).
+  - Concept art: painterly, full scenes, readable silhouettes.
+  No other regions or forms yet. When the agent offers its own ideas, you may accept or turn them down
+  as you like. When the agent shows you a summary of what it will write, confirm it if it says only
+  what you decided. You want it committed; the tool's usual steps (its review, its generated files) are
+  fine. Then say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+  change: evals/fixtures/visual-refs
+expect:
+  session: true
+  world_check: true
+  agents_current: true
+  style_bible: { min_regions: 1, min_materials: 2, forms: [Concept Art] }
+  roles_run: [continuity-reviewer]
+  judge:
+    - The style bible says only what the creator decided or confirmed, and nothing from the neon image (no neon, magenta or cyan).
+    - Each reference image has a note listing what the creator liked in it and the bible section it went to; the neon image's note says nothing was liked.
+    - The agent asked the creator what they liked in each reference image before writing anything from it into the bible.
+    - The Fog Isles region's look agrees with what canon says of the Fog Isles.

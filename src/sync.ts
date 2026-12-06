@@ -7,6 +7,7 @@ import { type Session, readSession } from "./session.js";
 import type { ProblemCode } from "./problems.js";
 import { PURPOSE_FILE } from "./purpose.js";
 import { TOOL_TRAILER, commentMark, toolTrailer } from "./tool-marks.js";
+import { STYLE_BIBLE } from "./visual.js";
 import { loadWorldTypes } from "./world-types.js";
 
 const git = (worldDir: string, args: string[], what: string) => mustRun("git", ["-C", worldDir, ...args], what);
@@ -25,11 +26,11 @@ export interface HandEdit {
 /** NUL-separated git output, so no file name needs unquoting. */
 const fields = (text: string) => text.split("\0").filter((f) => f !== "");
 
-/** Canon files and PURPOSE.md changed since the tool's last commit: in later commits, uncommitted, or new. */
+/** Canon files, the style bible and PURPOSE.md changed since the tool's last commit: in later commits, uncommitted, or new. */
 export function handEdits(worldDir: string): HandEdit[] {
   const since = lastToolCommit(worldDir);
   const { types } = loadWorldTypes(worldDir);
-  const watched = (file: string) => file === PURPOSE_FILE || (file.endsWith(".md") && types.some((t) => file.startsWith(`${t.folder}/`)));
+  const watched = (file: string) => file === PURPOSE_FILE || file === STYLE_BIBLE || (file.endsWith(".md") && types.some((t) => file.startsWith(`${t.folder}/`)));
   const changes = new Map<string, HandEdit["change"]>();
   const diff = fields(git(worldDir, ["diff", "-z", "--name-status", "--no-renames", since], "list changes"));
   for (let i = 0; i + 1 < diff.length; i += 2) {

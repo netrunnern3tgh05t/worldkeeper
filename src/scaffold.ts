@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CANON_FOLDERS } from "./canon.js";
+import { REFERENCE_IMAGES_FOLDER } from "./visual.js";
 import { PURPOSE_FIELDS, PURPOSE_FILE } from "./purpose.js";
 import { writeAgentsFile } from "./agents-md.js";
 import { gitattributes, gitignore } from "./repo-setup.js";
@@ -20,7 +21,8 @@ export function scaffoldWorld(worldDir: string): void {
     throw new Error(`${PURPOSE_FILE} already exists in ${worldDir}; refusing to scaffold over an existing world.`);
   }
   mkdirSync(worldDir, { recursive: true });
-  for (const folder of CANON_FOLDERS) {
+  // The canon folders, and references/: where the creator drops reference images for the style bible.
+  for (const folder of [...CANON_FOLDERS, REFERENCE_IMAGES_FOLDER]) {
     mkdirSync(join(worldDir, folder), { recursive: true });
     const keep = join(worldDir, folder, ".gitkeep");
     if (!existsSync(keep)) writeFileSync(keep, "");
