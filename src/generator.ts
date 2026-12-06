@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { readApiKey } from "./api-key.js";
 import { googleGenerator } from "./google-image.js";
 import type { Settings } from "./settings.js";
+import { antigravityGenerator, codexGenerator } from "./subscription-image.js";
 import { ITERATIONS_FOLDER } from "./visual.js";
 
 /** What to generate: an assembled prompt, and the images it should start from (a locked concept art piece, for a derived form). */
@@ -53,12 +54,16 @@ export const manualGenerator: Generator = {
   },
 };
 
+/** The generators that run on the creator's own login, by world.yaml's image_generator. */
+const SUBSCRIPTION_GENERATORS = { antigravity: antigravityGenerator, codex: codexGenerator };
+
 /**
- * The world's generator: manual, or live through the Google image adapter when the world has an API key.
- * A live world without a key runs manually, with a note saying so.
+ * The world's generator: manual, or live through the one world.yaml names. Antigravity and Codex run on the
+ * creator's own login; Google needs the world's API key, and a Google world without one runs manually, saying so.
  */
 export function generatorFor(worldDir: string, settings: Settings): { generator: Generator; note?: string } {
   if (settings.generation === "manual") return { generator: manualGenerator };
+  if (settings.imageGenerator !== "google") return { generator: SUBSCRIPTION_GENERATORS[settings.imageGenerator] };
   const key = readApiKey(worldDir);
   return key
     ? { generator: googleGenerator(key, settings.imageModel) }

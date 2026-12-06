@@ -72,7 +72,7 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `lfs-missing-tracking` | `.gitattributes` doesn't track image or 3D file types with Git LFS. See [github.md](github.md). |
 | `ignore-missing-rule` | `.gitignore` doesn't ignore `visual/iterations/` or `.env`. |
 | `settings-missing` | The world has no `world.yaml`. |
-| `settings-invalid` | `world.yaml` isn't valid YAML, or its `generation` isn't `live` or `manual`. |
+| `settings-invalid` | `world.yaml` isn't valid YAML, its `generation` isn't `live` or `manual`, or its `image_generator` isn't `antigravity`, `codex` or `google`. |
 | `visual-missing-section` | `visual/Style Bible.md` has no `## Global`, `## Shape Language`, `## Materials` or `## Form: Concept Art` (in `field`). Checked only when the bible exists. |
 | `visual-unknown-section` | A `##` section of the style bible isn't one of Global, Region: &lt;name&gt;, Shape Language, Materials, Form: &lt;name&gt;. |
 | `visual-duplicate-section` | A style bible section, or a material, appears twice; names that differ only in case or punctuation count as the same. |

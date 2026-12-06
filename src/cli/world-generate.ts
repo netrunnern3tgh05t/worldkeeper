@@ -18,7 +18,8 @@ const spec = {
     "Manual mode prints the prompt to run and where to drop the images.\n" +
     `A derived form (any form but ${HUB_FORM}) starts from a locked concept art piece: name it with --from,\n` +
     "and its image goes in as a reference. --ref adds more reference images.\n" +
-    "A live world without an API key (world-key), or whose live call fails, runs manually and says why.\n" +
+    "Live, world.yaml's image_generator makes the images: antigravity or codex (the CLI the creator is logged into;\n" +
+    "a round takes minutes) or google (an API key, from world-key). When it can't, the round runs manually and says why.\n" +
     "Exit 0: the round is started. Exit 1: no usable style bible or world.yaml, no such region, form or locked\n" +
     "concept art, or a reference that isn't an image. Exit 2: usage error.\n",
   flags: ["--json"],

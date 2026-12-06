@@ -46,6 +46,8 @@ type Concept = {
   start?: Start;
   /** Environment variables the run needs (an API key, say): without them it is skipped, and says so. */
   requires_env?: string[];
+  /** Commands the run needs on the PATH (an image generator's CLI, say): without them it is skipped, and says so. */
+  requires_commands?: string[];
 } & (
   | {
       skill: string;
@@ -318,6 +320,11 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   const missing = (concept.requires_env ?? []).filter((v) => !process.env[v]);
   if (missing.length > 0) {
     process.stdout.write(`\n▷ ${name}: skipped, it needs ${missing.join(", ")} in the environment.\n`);
+    return true;
+  }
+  const absent = (concept.requires_commands ?? []).filter((c) => sh("sh", ["-c", 'command -v "$1"', "sh", c]).status !== 0);
+  if (absent.length > 0) {
+    process.stdout.write(`\n▷ ${name}: skipped, it needs ${absent.join(", ")} installed.\n`);
     return true;
   }
   // Jailed without GitHub credentials, Antigravity runs only the skills that make no world.

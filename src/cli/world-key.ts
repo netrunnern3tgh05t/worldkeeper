@@ -9,7 +9,7 @@ import { parseArgs, requireDirectory } from "./args.js";
 const spec = {
   usage:
     "Usage: world-key [world-dir] [--no-check]\n\n" +
-    "The API key wizard, for live image generation: run it yourself, in your own terminal. It asks for your\n" +
+    "The API key wizard, for live image generation through Google's API: run it yourself, in your own terminal. It asks for your\n" +
     "Google Gemini API key without showing what you type (or reads it from stdin), checks it with Google,\n" +
     `and saves it as ${KEY_VAR} in the world's ${ENV_FILE}, which git ignores. It never prints the key.\n` +
     "Get a key at https://aistudio.google.com/apikey. --no-check saves it without asking Google.\n" +

@@ -1,4 +1,5 @@
-# With a key, medium-visual generates images in-session through Google's image model, into the iteration folder.
+# On a world set to Google (no image_generator) with a key, medium-visual generates images in-session through
+# Google's image API, into the iteration folder.
 skill: medium-visual
 requires_env: [GEMINI_API_KEY]
 creator: |

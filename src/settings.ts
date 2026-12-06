@@ -11,12 +11,25 @@ export const SETTINGS_FILE = "world.yaml";
 export const GENERATION_MODES = ["live", "manual"] as const;
 export type GenerationMode = (typeof GENERATION_MODES)[number];
 
+/**
+ * The generators live mode can call: the creator's own Antigravity or Codex (their Google or ChatGPT subscription,
+ * through the CLI they're logged into), or Google's image API (an API key with billing). A live world that names
+ * none uses Google.
+ */
+export const IMAGE_GENERATORS = ["antigravity", "codex", "google"] as const;
+export type ImageGenerator = (typeof IMAGE_GENERATORS)[number];
+
 export const settingsFile = (generation: GenerationMode = "manual") =>
-  `# How this world makes images: live (an image generator the tool calls) or manual (you run prompts yourself).\n# Live needs an API key: run world-key in your own terminal. Add "image_model: <id>" to pick another Google image model.\ngeneration: ${generation}\n`;
+  "# How this world makes images: live (an image generator the tool calls) or manual (you run prompts yourself).\n" +
+  "# Live uses image_generator: antigravity or codex (the CLI you're logged into), or google (an API key: run world-key in\n" +
+  '# your own terminal; "image_model: <id>" picks another Google image model).\n' +
+  `generation: ${generation}\n`;
 
 export interface Settings {
   generation: GenerationMode;
-  /** The image model live generation uses, when the world names one; otherwise the adapter's default. */
+  /** The generator live mode calls: google when the world names none. */
+  imageGenerator: ImageGenerator;
+  /** The Google image model live generation uses, when the world names one; otherwise the adapter's default. */
   imageModel?: string;
 }
 
@@ -40,7 +53,11 @@ export function readSettings(worldDir: string): { settings: Settings } | { probl
   if (model !== undefined && (typeof model !== "string" || !/^[\w.-]+$/.test(model))) {
     return { problem: { code: "settings-invalid", file: SETTINGS_FILE, field: "image_model", message: `${SETTINGS_FILE}: "image_model" must be a model id, such as gemini-3-pro-image.` } };
   }
-  return { settings: { generation: fields.generation as GenerationMode, ...(model ? { imageModel: model as string } : {}) } };
+  const generator = fields.image_generator ?? "google";
+  if (!IMAGE_GENERATORS.includes(generator as ImageGenerator)) {
+    return { problem: { code: "settings-invalid", file: SETTINGS_FILE, field: "image_generator", message: `${SETTINGS_FILE}: "image_generator" must be ${IMAGE_GENERATORS.join(", ")}.` } };
+  }
+  return { settings: { generation: fields.generation as GenerationMode, imageGenerator: generator as ImageGenerator, ...(model ? { imageModel: model as string } : {}) } };
 }
 
 export function checkSettings(worldDir: string): Problem[] {
