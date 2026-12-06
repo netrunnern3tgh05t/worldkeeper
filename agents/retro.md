@@ -49,12 +49,12 @@ edits:
     new: The text that replaces it.
 ```
 
-Run `world-retro-pr <proposal-file> --json`, and fix what it reports until it exits 0. It opens the pull request.
+Run `world-retro-pr <proposal-file> --json`, and fix what it reports until it exits 0. It opens the pull request. If it exits 2 (it can't reach the tool's repo: no push access, or gh isn't logged in), stop there: the proposal goes in your report instead.
 
-Done when `world-retro-pr` has exited 0, or there was no reason to change the skill.
+Done when `world-retro-pr` has exited 0 or 2, or there was no reason to change the skill.
 
 ### 4. Report
 
-End with what you found, in a few lines, and then the verdict as the last line: `Retro: pr <url>` with the pull request's URL, or `Retro: none` when the run gave no reason to change the skill.
+End with what you found, in a few lines, and then the verdict as the last line: `Retro: pr <url>` with the pull request's URL; `Retro: unsent <reason>` when `world-retro-pr` exited 2, with the proposal file's content above it; or `Retro: none` when the run gave no reason to change the skill.
 
 Done when the last line is the verdict.

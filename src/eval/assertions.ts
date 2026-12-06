@@ -130,8 +130,9 @@ export interface RunFacts {
 /** The tools that start a subagent. */
 export const SUBAGENT_TOOLS = ["Agent", "Task"];
 const startsSubagent = (c: ToolCall) => SUBAGENT_TOOLS.includes(c.name);
-/** A Bash call that runs ask-creator anywhere in its command line. */
-const asksCreator = (c: ToolCall) => c.name === "Bash" && /(^|[\s;&|/(])ask-creator\b/.test(String((c.input as { command?: unknown })?.command ?? ""));
+/** A Bash call that runs ask-creator: as a command (a line's start, or after ; & | or "("), not a mention of it in text. */
+export const asksCreator = (c: ToolCall) =>
+  c.name === "Bash" && /(^|[\n;&|(])\s*(\S*\/)?ask-creator(?=\s|$)/.test(String((c.input as { command?: unknown })?.command ?? ""));
 
 export interface ToolCall {
   name: string;

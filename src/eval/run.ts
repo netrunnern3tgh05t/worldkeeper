@@ -7,12 +7,13 @@
  *
  * See evals/README.md. Sandbox repos are always deleted; the workspaces are kept for inspection.
  */
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Scalar, type YAMLSeq, parse, parseDocument } from "yaml";
 import { ENV_FILE, KEY_VAR, writeApiKey } from "../api-key.js";
+import { agyDir, jailArgs, readAgyStream } from "./antigravity.js";
 import { listFiles } from "../vault.js";
 import { type Check, type Expectations, SUBAGENT_TOOLS, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
 import { commentMark } from "../tool-marks.js";
@@ -30,7 +31,14 @@ const config = {
   judgeModel: process.env.EVAL_JUDGE_MODEL ?? "sonnet",
   budgetUsd: process.env.EVAL_BUDGET_USD ?? "5",
   timeoutMs: Number(process.env.EVAL_TIMEOUT_MIN ?? "30") * 60_000,
+  /** The agent: Claude Code, or Google's Antigravity CLI (--agent antigravity) to check the skills work for another agent. */
+  agent: "claude" as "claude" | "antigravity",
+  /** With --no-jail, Antigravity runs as the user's own install (its login, its keyring), guarded only by its deny rules. */
+  jail: true,
 };
+
+/** What an unjailed Antigravity run may not do: reach GitHub or the network, read credentials, or delete. */
+const AGY_DENY = ["command(gh)", "command(git)", "command(ssh)", "command(scp)", "command(curl)", "command(wget)", "command(rm)", "command(sudo)", "read_file(~/.config/gh)", "read_file(~/.ssh)", "read_file(~/.gnupg)", "read_file(~/.claude)", "read_file(~/.claude.json)"];
 
 /** What runs: a skill driven by a scripted creator, or an agent role given a task. */
 type Concept = {
@@ -102,6 +110,7 @@ function makeFolders(name: string, concept: Concept) {
   const hidden = mkdtempSync(join(tmpdir(), `world-eval-${name}-private-`));
   const tool = join(workspace, "tool");
   cpSync(join(toolRepo, "reference"), join(tool, "reference"), { recursive: true });
+  cpSync(join(toolRepo, "llms.txt"), join(tool, "llms.txt"));
   // Skills run other skills (world-session runs world-sync), so they all come along.
   if ("skill" in concept || concept.tool_repo) cpSync(join(toolRepo, "skills"), join(tool, "skills"), { recursive: true });
   // Skills run roles (world-sync runs the continuity reviewer), so the roles always come along.
@@ -198,7 +207,7 @@ function changedFiles(start: Start | undefined): string[] | undefined {
   return listFiles(root);
 }
 
-function runnerPrompt(skillFile: string, tool: string, world: string | undefined, repoName: string, workspace: string): string {
+function runnerPrompt(skillFile: string, tool: string, world: string | undefined, repoName: string, workspace: string, fromLlmsTxt = false): string {
   const where = world
     ? `- The world's folder is ${world} and its GitHub repo name is ${repoName}. These are fixed for this run: tell the creator, don't ask them. Use no other repo name.`
     : `- This run makes no world. Save what the skill writes in the current folder, ${workspace}, under the name the skill gives by default: tell the creator, don't ask them.`;
@@ -207,13 +216,15 @@ function runnerPrompt(skillFile: string, tool: string, world: string | undefined
 The tool's repo is at ${tool}: the skill's references (reference/canon.md, reference/commands.md) are there. The tool's commands are on your PATH; run them by name.
 
 How this run works:
-- The creator can only be reached with the command: ask-creator "<your message>". Its output is their reply. For a long message (several lines, markdown headings), write it to a file in your working folder and run ask-creator --file <that file>. Whenever the skill says to ask, interview, offer or confirm, send one message with ask-creator and wait for the reply before going on. Never answer for the creator.
+- The creator can only be reached with the command: ask-creator "<your message>". Its output is their reply. For a long message (several lines, markdown headings), write it to a file in ${join(workspace, ".ask")} and run ask-creator --file with that file's path. Whenever the skill says to ask, interview, offer or confirm, send one message with ask-creator and wait for the reply before going on. Never answer for the creator.
 ${where}
 - Work until the skill's last step is done, then end with a short report of what you did.
 
-THE SKILL:
-
-${readFileSync(skillFile, "utf8")}`;
+${
+  fromLlmsTxt
+    ? `THE SKILL: ${basename(dirname(skillFile))}. ${tool} is a copy of the tool's GitHub repo: start from its llms.txt, which lists the skills, and read the skill's SKILL.md from there. Where the tool's files give a raw GitHub URL, read the same path in ${tool} instead.`
+    : `THE SKILL:\n\n${readFileSync(skillFile, "utf8")}`
+}`;
 }
 
 /** The run's final result, and every tool call the agent made (its subagents' own calls included), from stream-json output. */
@@ -236,12 +247,82 @@ function readStream(stdout: string): { result?: { result?: unknown; total_cost_u
   return { result, toolCalls };
 }
 
+/**
+ * Run the agent as Antigravity, jailed (see antigravity.ts). ask-creator can't reach the creator model from
+ * inside, so it relays: it writes each message to the workspace's .ask/ folder, and the harness answers it
+ * from outside with the scripted creator.
+ */
+/** The environment without the tokens that reach GitHub or other services. */
+const withoutTokens = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(env).filter(([k]) => !/TOKEN|SECRET|PASSWORD|API_KEY|^GH_|^GITHUB_|SSH_AUTH_SOCK/i.test(k)));
+
+async function runAntigravity(prompt: string, workspace: string, hidden: string, state: string) {
+  const asks = join(workspace, ".ask");
+  mkdirSync(asks);
+  const jailBin = join(hidden, "jail-bin");
+  mkdirSync(jailBin);
+  for (const c of COMMANDS) {
+    writeFileSync(join(jailBin, c), `#!/bin/sh\nexec node ${shq(join(toolRepo, "dist", "cli", `${c}.js`))} "$@"\n`);
+    chmodSync(join(jailBin, c), 0o755);
+  }
+  writeFileSync(
+    join(jailBin, "ask-creator"),
+    `#!/bin/sh
+n=$(ls ${shq(asks)} | grep -c '\\.q$'); n=$((n + 1))
+printf '%s' "$*" > ${shq(asks)}/$n.part && mv ${shq(asks)}/$n.part ${shq(asks)}/$n.q
+while [ ! -f ${shq(asks)}/$n.a ]; do sleep 1; done
+cat ${shq(asks)}/$n.a
+`,
+  );
+  chmodSync(join(jailBin, "ask-creator"), 0o755);
+  const modules = join(toolRepo, "node_modules");
+  const jail = jailArgs({
+    writable: [workspace],
+    // Only the built commands: the rest of the tool's repo holds the evals, the creator's notes among them.
+    readOnly: [join(toolRepo, "dist"), join(toolRepo, "package.json"), jailBin],
+    mounts: existsSync(modules) ? [[modules, join(toolRepo, "node_modules")]] : [],
+    cwd: workspace,
+    env: { PATH: `${jailBin}:${agyDir()}:${dirname(realpathSync(process.execPath))}:/usr/bin`, WORLD_RETRO_DRY_RUN: join(workspace, ".retro"), [KEY_VAR]: "" },
+  });
+  let answering = true;
+  const relay = (async () => {
+    while (answering) {
+      for (const q of readdirSync(asks).filter((f) => f.endsWith(".q"))) {
+        const a = join(asks, q.replace(/\.q$/, ".a"));
+        if (existsSync(a)) continue;
+        const reply = sh("node", [join(toolRepo, "dist", "eval", "creator.js"), state, readFileSync(join(asks, q), "utf8")]);
+        writeFileSync(`${a}.part`, reply.status === 0 ? reply.stdout : `(the creator couldn't answer: ${reply.stderr.slice(0, 200)})`);
+        sh("mv", [`${a}.part`, a]);
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  })();
+  const model = process.env.EVAL_AGY_MODEL ? ["--model", process.env.EVAL_AGY_MODEL] : [];
+  const agyArgs = ["-p", prompt, ...model, "--output-format", "stream-json", "--print-timeout", `${Math.round(config.timeoutMs / 1000)}s`];
+  const run = config.jail
+    ? await shAsync("bwrap", [...jail, join(agyDir(), "agy"), ...agyArgs], { cwd: workspace, env: process.env, input: "", timeoutMs: config.timeoutMs + 60_000 })
+    : await shAsync(join(agyDir(), "agy"), [...agyArgs, "--settings", JSON.stringify({ permissions: { deny: AGY_DENY } })], {
+        cwd: workspace,
+        env: { ...withoutTokens(process.env), PATH: `${jailBin}:${process.env.PATH}`, WORLD_RETRO_DRY_RUN: join(workspace, ".retro"), [KEY_VAR]: "" },
+        input: "",
+        timeoutMs: config.timeoutMs + 60_000,
+      });
+  answering = false;
+  await relay;
+  return run;
+}
+
 async function evalConcept(path: string, owner: string): Promise<boolean> {
   const name = basename(path).replace(/\.ya?ml$/, "");
   const concept = parse(readFileSync(path, "utf8")) as Concept;
   const missing = (concept.requires_env ?? []).filter((v) => !process.env[v]);
   if (missing.length > 0) {
     process.stdout.write(`\n▷ ${name}: skipped, it needs ${missing.join(", ")} in the environment.\n`);
+    return true;
+  }
+  // Jailed without GitHub credentials, Antigravity runs only the skills that make no world.
+  if (config.agent === "antigravity" && !("skill" in concept && concept.no_world)) {
+    process.stdout.write(`\n▷ ${name}: skipped, Antigravity runs only skills that make no world (no_world: true).\n`);
     return true;
   }
   const notText = (concept.expect.judge ?? []).filter((line) => typeof line !== "string");
@@ -284,7 +365,11 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
     // Without subagents the tools are taken away outright, so the agent doesn't see them at all.
     const withheld = "skill" in concept && concept.no_subagents ? ["--disallowedTools", ...SUBAGENT_TOOLS, "SendMessage"] : [];
     const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...subagents, ...[...COMMANDS, "ask-creator", ...git].map((c) => `Bash(${c}:*)`)];
-    const run = await shAsync(
+    const prompt =
+      "skill" in concept
+        ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, concept.no_world ? undefined : world, repoName, workspace, config.agent === "antigravity")
+        : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, concept.start ? world : undefined, concept.task);
+    const run = config.agent === "antigravity" ? await runAntigravity(prompt, workspace, hidden, state) : await shAsync(
       "claude",
       [
         "-p",
@@ -293,6 +378,8 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         "--strict-mcp-config",
         "--no-session-persistence",
         "--allowedTools", ...allowed,
+        // Messages for the creator are written to the workspace's .ask/, outside the world when the run starts in one.
+        ...(concept.start ? ["--add-dir", workspace] : []),
         ...withheld,
         "--max-budget-usd", config.budgetUsd,
         // stream-json records the agent's tool calls, so checks can see which roles it ran.
@@ -305,22 +392,19 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         cwd: concept.start ? world : workspace,
         // A skill's retro writes its proposal to a folder; only a retro eval opens a real PR, on the sandbox.
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", [KEY_VAR]: "", ...(toolHead ? { WORLD_TOOL_REPO: repo, WORLD_RETRO_DRY_RUN: "" } : { WORLD_RETRO_DRY_RUN: join(hidden, "retro") }) },
-        input:
-          "skill" in concept
-            ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, concept.no_world ? undefined : world, repoName, workspace)
-            : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, concept.start ? world : undefined, concept.task),
+        input: prompt,
         timeoutMs: config.timeoutMs,
       },
     );
     writeFileSync(join(hidden, "runner.jsonl"), run.stdout || run.stderr);
-    const { result: out, toolCalls } = readStream(run.stdout);
+    const { result: out, toolCalls } = config.agent === "antigravity" ? readAgyStream(run.stdout) : readStream(run.stdout);
     writeFileSync(join(hidden, "tools.json"), JSON.stringify(toolCalls, null, 2));
-    const cost = typeof out?.total_cost_usd === "number" ? `$${out.total_cost_usd.toFixed(2)}` : "?";
+    const cost = out && "total_cost_usd" in out && typeof out.total_cost_usd === "number" ? `$${out.total_cost_usd.toFixed(2)}` : "?";
     const report = String(out?.result ?? "");
     writeFileSync(join(hidden, "report.md"), report);
     check(
       "the agent finished",
-      run.status === 0 && !run.timedOut,
+      run.status === 0 && !run.timedOut && (config.agent === "claude" || (out as { status?: string } | undefined)?.status === "SUCCESS"),
       run.timedOut ? `timed out after ${config.timeoutMs / 60_000} min` : run.status === 0 ? `cost ${cost}` : run.stderr.slice(0, 500),
     );
 
@@ -351,9 +435,24 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   return checks.every((c) => c.ok);
 }
 
-const concepts = process.argv.slice(2);
+const args = process.argv.slice(2);
+const agentAt = args.indexOf("--agent");
+if (agentAt >= 0) {
+  const agent = args.splice(agentAt, 2)[1];
+  if (agent !== "claude" && agent !== "antigravity") {
+    process.stderr.write(`eval: --agent is claude or antigravity, not ${agent}\n`);
+    process.exit(2);
+  }
+  config.agent = agent;
+}
+const noJail = args.indexOf("--no-jail");
+if (noJail >= 0) {
+  args.splice(noJail, 1);
+  config.jail = false;
+}
+const concepts = args;
 if (concepts.length === 0) {
-  process.stderr.write("Usage: npm run eval -- evals/concepts/<concept>.yaml [...]\n");
+  process.stderr.write("Usage: npm run eval -- [--agent claude|antigravity [--no-jail]] evals/concepts/<concept>.yaml [...]\n");
   process.exit(2);
 }
 try {

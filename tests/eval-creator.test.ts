@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { asksCreator } from "../src/eval/assertions.js";
 import { repoRoot, tempDir } from "./helpers.js";
 
 /** The eval's ask-creator, on a fresh conversation state. */
@@ -26,5 +27,21 @@ describe("the eval's ask-creator", () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("missing.md");
     expect(result.transcript).toEqual([]);
+  });
+});
+
+describe("which Bash calls count as asking the creator", () => {
+  const bash = (command: string) => asksCreator({ name: "Bash", input: { command } });
+
+  it("counts ask-creator run as a command, alone or in a chain", () => {
+    expect(bash('ask-creator "Which name?"')).toBe(true);
+    expect(bash("ask-creator --file /tmp/w/.ask/summary.md")).toBe(true);
+    expect(bash('cd /tmp/w && ask-creator "Ready?"')).toBe(true);
+    expect(bash('echo hi; /tmp/bin/ask-creator "Ready?"')).toBe(true);
+  });
+
+  it("doesn't count a mention of it in text, such as notes a subagent writes", () => {
+    expect(bash("cat > notes.md <<'E'\nNo ask-creator; end your turn with the message.\nE")).toBe(false);
+    expect(bash("grep -n ask-creator run.log")).toBe(false);
   });
 });

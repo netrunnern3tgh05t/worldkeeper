@@ -7,7 +7,7 @@ description: Build a world's visual style bible from its canon and the creator's
 
 A session about the world's look with the **creator**, the person whose world it is. It does one of two things: **build** the style bible, `visual/Style Bible.md`, from the reference images they dropped into `references/` and what they confirm; or **iterate** one piece from their baseline into a locked reference. It ends with the change reviewed and committed, and `VISUAL.md` regenerated for image agents.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `reference/visual.md`: the style bible's format, the reference notes, iterating a piece, locked references, and visual gaps.
 - `agents/sparring-partner.md`: how you talk in the session.

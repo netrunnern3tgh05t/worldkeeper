@@ -4,6 +4,25 @@ _Working name._ Agent tooling for building game, novel and TTRPG worlds into Obs
 
 Work in progress: see the spec in issue #1.
 
+## Install
+
+The tool has two parts: the commands (a Node package) and the skills (plain markdown). Both need Node 20 or later and git; the GitHub side needs the [gh CLI](https://cli.github.com), logged in (`gh auth login`), and Git LFS.
+
+Install the commands, which builds them (`--allow-git=root` lets npm 12 and later install from GitHub; older npm ignores it):
+
+```sh
+npm install -g --allow-git=root github:netrunnern3tgh05t/worldbuilding-tool
+```
+
+**In Claude Code**, add the repo as a plugin marketplace and install the plugin; its skills then start when you ask to work on a world, or by name (`/worldbuilding-tool:world`):
+
+```
+/plugin marketplace add netrunnern3tgh05t/worldbuilding-tool
+/plugin install worldbuilding-tool@worldbuilding-tool
+```
+
+**With any other agent**, point it at [`llms.txt`](llms.txt) (raw: `https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/llms.txt`): it lists every skill and role with its raw URL and purpose. The skills are plain markdown and need nothing Claude-only: where one starts a subagent, it says how to do the same work without one. `npm run llms` regenerates `llms.txt` after a skill or role changes, and the tests fail until it does.
+
 ## Start here
 
 The `world` skill (`skills/world/SKILL.md`) is the way in: it finds where your world stands and runs the right skill next, one at a time (explore an idea, create the world, sync answers from GitHub, a live session, or the world's look), each in a subagent where the agent can start one.
@@ -28,18 +47,8 @@ The package provides these commands:
 - `world-retro-pr <proposal.yaml>` opens the retro's proposed change to the skills as a PR on the tool repo, on its own `retro/` branch: it never pushes to the default branch or merges.
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 
-The skills (in `skills/`) drive these commands in conversation with the creator. So far: `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-explore` explores an idea into a seed doc before any world exists, `world-session` runs a live creative session, `medium-visual` builds the visual style bible from canon and the creator's reference images, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed; the session's `sparring-partner` and `scribe`; and the `retro`, which ends every skill run and proposes skill changes as pull requests for you to review.
+The skills (in `skills/`) drive these commands in conversation with the creator: `world` is the way in and runs the others, `world-new` creates a world, `world-sync` writes answered tickets and hand edits into canon, `world-explore` explores an idea into a seed doc before any world exists, `world-session` runs a live creative session, `medium-visual` builds the visual style bible from canon and the creator's reference images, and `world-check` validates a world. Agent roles (in `agents/`) are plain markdown that skills run as subagents or follow: the `continuity-reviewer`, which reviews every write to canon before it is committed; the session's `sparring-partner` and `scribe`; and the `retro`, which ends every skill run and proposes skill changes as pull requests for you to review.
 - `world-check [world-dir] [--fix] [--json]` validates a world repo, with readable or machine-readable output; `--fix` first repairs what is mechanical. `world-check gaps [world-dir]` lists the gap candidates.
-
-The package isn't on npm yet. Until it is, run the commands from a clone of this repo:
-
-```sh
-npm install                                    # also builds dist/
-npx --package /path/to/clone world-scaffold <world-dir>
-npx --package /path/to/clone world-check <world-dir> --json
-```
-
-Once it is published, `npx --package worldbuilding-tool world-check` will work the same way.
 
 `world-check`'s output format is documented in [docs/world-check.md](docs/world-check.md), the canon conventions (schema, secrets, sparks, texts) in [reference/canon.md](reference/canon.md), and the GitHub side in [docs/github.md](docs/github.md).
 

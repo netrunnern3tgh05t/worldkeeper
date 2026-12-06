@@ -7,7 +7,7 @@ description: Explore a fragment of an idea for a world with the creator, before 
 
 Explore an idea with the **creator**, the person whose world it will be, until it holds together as a concept. No world repo exists yet, and none is made here: the exploration ends with a **seed doc** that `world-new` builds from.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `agents/sparring-partner.md`: how you talk in the exploration.
 - `reference/seed.md`: the seed doc's format.

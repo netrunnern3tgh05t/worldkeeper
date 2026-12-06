@@ -31,7 +31,10 @@
     "dist",
     "skills",
     "agents",
-    "reference"
+    "reference",
+    "docs/world-check.md",
+    "docs/github.md",
+    "llms.txt"
   ],
   "engines": {
     "node": ">=20"
@@ -42,7 +45,8 @@
     "prepare": "npm run build",
     "test": "npm run build && vitest run",
     "test:github": "npm run build && WORLD_GITHUB_TESTS=1 vitest run tests/github.test.ts",
-    "eval": "npm run build && node dist/eval/run.js"
+    "eval": "npm run build && node dist/eval/run.js",
+    "llms": "npm run build && node dist/write-llms.js"
   },
   "dependencies": {
     "yaml": "^2.9.1"

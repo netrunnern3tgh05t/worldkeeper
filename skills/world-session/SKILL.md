@@ -1,13 +1,13 @@
 ---
 name: world-session
-description: Run a live creative session on a world: talk ideas through with the creator, then write what they decided into canon, reviewed and committed. Use when the creator wants to work on, brainstorm, develop or dump ideas into their world.
+description: "Run a live creative session on a world: talk ideas through with the creator, then write what they decided into canon, reviewed and committed. Use when the creator wants to work on, brainstorm, develop or dump ideas into their world."
 ---
 
 # world-session
 
 A live session on a world: a creative conversation with the **creator**, the person whose world it is, that ends with what they decided written into canon. A first concept dump is an ordinary session.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `agents/sparring-partner.md`: how you talk in the session.
 - `agents/scribe.md`: how you keep the session's record and end it.

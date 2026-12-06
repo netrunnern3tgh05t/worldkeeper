@@ -7,7 +7,7 @@ description: Create a new world repo from scratch or from a world-explore seed d
 
 Create a world: a private GitHub repo holding an Obsidian vault, with the world's PURPOSE settled and its first canon written. You talk with the **creator**, the person whose world it is. Every decision in the world is theirs.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `reference/canon.md`: how canon is written. Follow it for every element you write.
 - `reference/commands.md`: how to run the tool's commands.
@@ -33,7 +33,7 @@ Ask whether a seed doc from `world-explore` exists. If it does, run `world-seed 
 Then agree three names with the creator:
 
 - the world's name;
-- the folder: by default `~/Work/worlds/<world-name-in-kebab-case>`;
+- the folder: by default `<world-name-in-kebab-case>` in a `worlds/` folder of the creator's choosing;
 - the GitHub repo name: by default the folder name.
 
 If the folder already holds a world from an earlier, unfinished run (`world-status <folder>` says `unfinished` or `unpublished`), resume it: read what it holds, tell the creator, and go on from the first step whose work isn't done yet (check each step's "Done when" against the world), skipping the scaffold.
@@ -63,7 +63,7 @@ Done when `world-check <folder> --json` reports no `purpose-` problems.
 
 Ask how they will make images for this world:
 
-- **live**: the tool calls Google's image model during visual sessions. It needs the creator's Google Gemini API key, which they add themselves, whenever they like, by running `world-key <folder>` in a terminal window of their own (not through you, and not with Claude Code's `!`, which can't hide what they type): it asks for the key without showing it, checks it, and keeps it in the world's `.env`, which git ignores, so it never reaches the repo or its collaborators. The key never goes through the chat. Until there is one, live sessions run manually.
+- **live**: the tool calls Google's image model during visual sessions. It needs the creator's Google Gemini API key, which they add themselves, whenever they like, by running `world-key <folder>` in a terminal window of their own (not through you or any agent's shell, which can't hide what they type): it asks for the key without showing it, checks it, and keeps it in the world's `.env`, which git ignores, so it never reaches the repo or its collaborators. The key never goes through the chat. Until there is one, live sessions run manually.
 - **manual**: they run prompts in their own generator and bring results back. This always works, and it is the default.
 
 Write their choice as `generation: live` or `generation: manual` in `world.yaml`.
@@ -92,7 +92,7 @@ Done when every confirmed piece of the concept has its element, and every open q
 
 Run `world-agents <folder>`, then `world-check <folder> --json`, and fix every problem it reports.
 
-Then show the creator a summary: the PURPOSE, the generation mode, and each element with a one-line description. Ask them to confirm before anything is published.
+Then show the creator a summary: the PURPOSE, the generation mode, and each element with its text as written in its file (sparks aside), so they confirm the very words that become canon. Ask them to confirm before anything is published.
 
 If they ask for any change, make it, run `world-check` again, and show the updated summary for a fresh confirmation. Publishing needs a confirmation of the summary as it now stands.
 

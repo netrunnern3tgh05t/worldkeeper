@@ -7,7 +7,7 @@ description: Write the creator's answers from GitHub issues, and their hand edit
 
 Bring a world's canon up to date with what the creator did away from a session: the questions they answered on GitHub, and the canon they edited by hand in Obsidian or on GitHub. Everything goes through the continuity reviewer, and the creator confirms before the sync ends in one commit, pushed.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `reference/canon.md`: how canon is written. Follow it for everything you write.
 - `reference/gaps.md`: which open questions become gap issues, and how.

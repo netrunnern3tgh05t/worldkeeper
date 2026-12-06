@@ -109,7 +109,7 @@ tags: [harbour]              # optional: a tag, or a list of tags
 
 `visual/` holds the visual style bible, not elements.
 
-Each subtype's prompt headings are in `src/schema.ts`. They are drafts inspired by World Anvil's templates, not checked against them, and they can change.
+Each subtype's prompt headings are in the world's templates, `_templates/<type>-<subtype>.md` (from `src/schema.ts`). They are drafts inspired by World Anvil's templates, not checked against them, and they can change.
 
 ## Templates
 

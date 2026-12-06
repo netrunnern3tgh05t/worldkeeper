@@ -6,7 +6,7 @@
 world-check [world-dir] [--fix] [--json]
 ```
 
-The package isn't on npm yet. Until it is, see the README for running it from a clone.
+The README says how to install the commands.
 
 `world-dir` defaults to the current directory.
 

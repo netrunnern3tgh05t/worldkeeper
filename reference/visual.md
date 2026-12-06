@@ -35,6 +35,8 @@ The bible holds only what the creator confirmed, like all canon: the qualities t
 
 ## References
 
+If you can't view images, say so, and ask the creator to describe what they see in each one; suggest only from their description.
+
 The creator drops reference images into `references/`, at the world's root. They aren't canon; only the qualities the creator confirms are. For each image without a note beside it (`references/<image-name>.md`):
 
 1. Look at the image, and ask the creator what they like about it. Offer what you see as suggestions (the palette, the light, a shape, a material, a mood), but the creator decides; what they don't confirm stays out.

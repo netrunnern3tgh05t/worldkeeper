@@ -7,7 +7,7 @@ description: "The worldbuilding tool's starting point. Finds where the creator's
 
 You guide the **creator**, the person whose world it is, through the tool's skills, one at a time. Each skill runs in a subagent that does its work; you are the go-between, relaying between it and the creator, so the creator stays in this one conversation.
 
-Read these, from the root of the tool's repo, before you start:
+Read these before you start. Paths like these are from the root of the tool's repo, two folders above this file (read them from the same place you read this one):
 
 - `reference/commands.md`: how to run the tool's commands.
 

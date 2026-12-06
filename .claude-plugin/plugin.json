@@ -4,5 +4,15 @@
   "description": "Build game, novel and TTRPG worlds into Obsidian world repos: canon, gap tickets, and a visual style bible for downstream agents.",
   "author": {
     "name": "netrunnern3tgh05t"
-  }
+  },
+  "homepage": "https://github.com/netrunnern3tgh05t/worldbuilding-tool",
+  "repository": "https://github.com/netrunnern3tgh05t/worldbuilding-tool",
+  "keywords": [
+    "worldbuilding",
+    "obsidian",
+    "ttrpg",
+    "novel",
+    "game",
+    "canon"
+  ]
 }

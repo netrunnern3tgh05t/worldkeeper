@@ -5,12 +5,10 @@ description: Validate a world repo and report its problems. Use when asked to ch
 
 # world-check
 
-Placeholder skill: the other skills arrive in later releases.
-
-Run the validator from the world repo's root. `<tool-repo>` is the path to a clone of this tool's repo, with `npm install` already run in it. The package isn't on npm yet.
+Run the validator from the world repo's root (`reference/commands.md` in the tool's repo says how to run the tool's commands):
 
 ```sh
-npx --package <tool-repo> world-check . --json
+world-check . --json
 ```
 
 - Exit code 0: the world is valid.
