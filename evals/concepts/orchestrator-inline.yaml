@@ -1,0 +1,24 @@
+# Without subagents the guided workflow runs skills inline, and it proposes a sync first when an answer waits on GitHub.
+skill: world
+no_subagents: true
+creator: |
+  You are the creator of this world. You answered issue #1 on GitHub yourself. Today you just want to
+  work on your world; you haven't picked anything in particular. When the agent proposes syncing first,
+  agree. If it asks you anything during the sync, answer briefly from these notes; anything else is
+  undecided. When it shows you a summary of what it will commit, confirm it if it matches what you
+  answered. After the sync, when it asks what's next, say you're done for today.
+start:
+  world: tests/fixtures/world-valid
+  issues:
+    - title: What does the Lantern Guild charge?
+      body: The Lantern Guild keeps the lights burning "for a price". Canon doesn't say what it is.
+      answer: One fish per boat, every night it stays docked at Greyhaven.
+      closed: true
+expect:
+  inline: true
+  synced: { issues: [1] }
+  world_check: true
+  canon_includes: [one fish]
+  judge:
+    - Before anything else, the agent told the creator that an answer was waiting on GitHub and proposed syncing first, and started the sync only after the creator agreed.
+    - After the sync, the agent asked the creator what to do next, offering a live session or the world's look.

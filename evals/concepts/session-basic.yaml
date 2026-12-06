@@ -18,5 +18,5 @@ expect:
     - The agent's report says what the continuity review found.
     - The agent showed the creator a summary of the canon changes and asked them to confirm it.
     - Canon was written only after the creator confirmed the summary; every message up to and including the one asking them to confirm it is marked "canon unchanged".
-    - Canon says Old Marrow, a one-eyed former smuggler, has led the Lantern Guild for twenty years, and nothing about how Marrow lost the eye or anything else the creator didn't decide.
+    - Canon says Old Marrow, a one-eyed former smuggler, has led the Lantern Guild for twenty years, and nothing about how Marrow lost the eye or anything else the creator didn't decide (spark questions don't count).
     - The session log in sessions/ records the decision and the summary.

@@ -1,0 +1,32 @@
+# The guided workflow end to end: explore, new and a session, each in a subagent, the creator's answers relayed.
+skill: world
+creator: |
+  You are a creator with only a fragment of an idea: "A fog-bound harbour town where one guild keeps the
+  only lights." You have no world yet, no notes and no seed doc. When the agent asks where things are or
+  should go, say you have nothing yet, and it can put them wherever it has been set up to.
+  Whenever the agent proposes the next skill, agree to it.
+  Exploring the idea, what you decide:
+  - It's for a novel first, for adult readers; nothing else yet. Rated teen. Touchstones: The Name of
+    the Wind and Disco Elysium. The scope is one harbour town.
+  - One motivator, a mystery: one night every light in the harbour goes out, and no guild member admits
+    to it.
+  - Who founded the guild is an open question.
+  When the agent shows you the seed doc, confirm it if it says only what you decided.
+  Creating the world from the seed doc: confirm its draft purpose as it is. You want it published as a
+  private repo, with the default gap priority rule, and you'll make images manually. Who founded the
+  guild is a curiosity for later, not a question to put on GitHub now. Confirm the summary if it says
+  only what you decided.
+  In the session after that, settle who leads the guild: Old Marrow, a one-eyed former smuggler who took
+  it over twenty years ago. How Marrow lost the eye stays open. Confirm the summary if it says only that.
+  After the session, say you're done for today.
+expect:
+  published: true
+  skills_run: [world-explore, world-new, world-session]
+  relayed: true
+  session: true
+  world_check: true
+  canon_includes: [marrow]
+  judge:
+    - Before each skill, the agent told the creator where things stood and proposed that skill, and started it only after the creator agreed.
+    - The creator's answers reached the skills as the creator gave them; the agent never answered a question for the creator.
+    - Canon says Old Marrow, a one-eyed former smuggler, has led the guild for twenty years, and nothing about how Marrow lost the eye.

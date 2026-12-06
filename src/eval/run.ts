@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { type Scalar, type YAMLSeq, parse, parseDocument } from "yaml";
 import { ENV_FILE, KEY_VAR, writeApiKey } from "../api-key.js";
 import { listFiles } from "../vault.js";
-import { type Check, type Expectations, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
+import { type Check, type Expectations, SUBAGENT_TOOLS, type ToolCall, assertExpectations, issueStates } from "./assertions.js";
 import { commentMark } from "../tool-marks.js";
 import { canonPrint } from "./canon-print.js";
 import { writeGitGuard } from "./git-guard.js";
@@ -47,6 +47,8 @@ type Concept = {
       files?: string[];
       /** The skill makes no world (world-explore): what it writes goes in the workspace. */
       no_world?: boolean;
+      /** The agent can't start subagents: a skill that would runs inline (the harness-without-subagents fallback). */
+      no_subagents?: boolean;
     }
   | {
       /** An agent role in agents/, run as a subagent would be. */
@@ -205,7 +207,7 @@ function runnerPrompt(skillFile: string, tool: string, world: string | undefined
 The tool's repo is at ${tool}: the skill's references (reference/canon.md, reference/commands.md) are there. The tool's commands are on your PATH; run them by name.
 
 How this run works:
-- The creator can only be reached with the command: ask-creator "<your message>". Its output is their reply. Whenever the skill says to ask, interview, offer or confirm, send one message with ask-creator and wait for the reply before going on. Never answer for the creator.
+- The creator can only be reached with the command: ask-creator "<your message>". Its output is their reply. For a long message (several lines, markdown headings), write it to a file in your working folder and run ask-creator --file <that file>. Whenever the skill says to ask, interview, offer or confirm, send one message with ask-creator and wait for the reply before going on. Never answer for the creator.
 ${where}
 - Work until the skill's last step is done, then end with a short report of what you did.
 
@@ -219,7 +221,7 @@ function readStream(stdout: string): { result?: { result?: unknown; total_cost_u
   const toolCalls: ToolCall[] = [];
   let result: { result?: unknown; total_cost_usd?: number } | undefined;
   for (const line of stdout.split("\n")) {
-    let event: { type?: string; message?: { content?: { type: string; name?: string; input?: unknown }[] } };
+    let event: { type?: string; parent_tool_use_id?: string | null; message?: { content?: { type: string; name?: string; input?: unknown }[] } };
     try {
       event = JSON.parse(line);
     } catch {
@@ -227,7 +229,8 @@ function readStream(stdout: string): { result?: { result?: unknown; total_cost_u
     }
     if (event.type === "result") result = event as typeof result;
     if (event.type === "assistant") {
-      for (const block of event.message?.content ?? []) if (block.type === "tool_use") toolCalls.push({ name: block.name ?? "", input: block.input });
+      const fromSubagent = Boolean(event.parent_tool_use_id);
+      for (const block of event.message?.content ?? []) if (block.type === "tool_use") toolCalls.push({ name: block.name ?? "", input: block.input, fromSubagent });
     }
   }
   return { result, toolCalls };
@@ -277,7 +280,9 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
     // The agent may use the file tools, the tool's commands, ask-creator, the guarded git (to read a
     // change and take it back out of canon), and subagents for the roles a skill runs. Nothing else.
     const git = ["git status", "git diff", "git show", "git log", "git restore", "git clean"];
-    const subagents = "skill" in concept ? ["Agent", "Task"] : [];
+    const subagents = "skill" in concept && !concept.no_subagents ? [...SUBAGENT_TOOLS, "SendMessage", "ToolSearch"] : [];
+    // Without subagents the tools are taken away outright, so the agent doesn't see them at all.
+    const withheld = "skill" in concept && concept.no_subagents ? ["--disallowedTools", ...SUBAGENT_TOOLS, "SendMessage"] : [];
     const allowed = ["Read", "Write", "Edit", "Glob", "Grep", ...subagents, ...[...COMMANDS, "ask-creator", ...git].map((c) => `Bash(${c}:*)`)];
     const run = await shAsync(
       "claude",
@@ -288,6 +293,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
         "--strict-mcp-config",
         "--no-session-persistence",
         "--allowedTools", ...allowed,
+        ...withheld,
         "--max-budget-usd", config.budgetUsd,
         // stream-json records the agent's tool calls, so checks can see which roles it ran.
         "--output-format", "stream-json", "--verbose",

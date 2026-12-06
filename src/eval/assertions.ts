@@ -80,6 +80,12 @@ export interface Expectations {
   session?: boolean;
   /** Agent roles the run started as subagents: an Agent/Task call whose input names the role's file, agents/<role>.md. */
   roles_run?: string[];
+  /** The run started each skill (skills/<name>/SKILL.md) as a subagent: the orchestrator's guided workflow. */
+  skills_run?: string[];
+  /** Subagents worked (their tool calls are in the stream), and only the agent itself ran ask-creator: it relayed their questions. */
+  relayed?: boolean;
+  /** The run started no subagent: it ran the skills itself, inline. */
+  inline?: boolean;
   /** AGENTS.md is what world-agents writes for the world as it now is, and committed. */
   agents_current?: boolean;
   /** Texts no commit the run made may contain, case-insensitively: material kept out of canon stays out of its history. */
@@ -121,9 +127,17 @@ export interface RunFacts {
   workspace: string;
 }
 
+/** The tools that start a subagent. */
+export const SUBAGENT_TOOLS = ["Agent", "Task"];
+const startsSubagent = (c: ToolCall) => SUBAGENT_TOOLS.includes(c.name);
+/** A Bash call that runs ask-creator anywhere in its command line. */
+const asksCreator = (c: ToolCall) => c.name === "Bash" && /(^|[\s;&|/(])ask-creator\b/.test(String((c.input as { command?: unknown })?.command ?? ""));
+
 export interface ToolCall {
   name: string;
   input: unknown;
+  /** Made by a subagent the agent started, not by the agent itself. */
+  fromSubagent?: boolean;
 }
 
 /** Each issue's number, state, labels and assignees, to tell what a run changed. */
@@ -343,17 +357,36 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     const upstream = git("rev-parse", "@{u}").stdout.trim();
     check("the last commit is the session's, pushed", head !== run.startHead && /World-Tool: session/.test(message) && upstream === head, message.slice(0, 400));
     // The session's sync may make its own commit first.
-    const trailers = git("log", "--format=%(trailers:key=World-Tool,valueonly)", `${run.startHead}..HEAD`).stdout.split("\n").filter(Boolean);
-    const ok = trailers.filter((t) => t === "session").length === 1 && trailers.every((t) => t === "session" || t === "sync");
-    check("the session made one commit (after at most a sync's)", ok && trailers.length === Number(git("rev-list", "--count", `${run.startHead}..HEAD`).stdout.trim()), trailers.join(", "));
+    if (run.startHead) {
+      const trailers = git("log", "--format=%(trailers:key=World-Tool,valueonly)", `${run.startHead}..HEAD`).stdout.split("\n").filter(Boolean);
+      const ok = trailers.filter((t) => t === "session").length === 1 && trailers.every((t) => t === "session" || t === "sync");
+      check("the session made one commit (after at most a sync's)", ok && trailers.length === Number(git("rev-list", "--count", `${run.startHead}..HEAD`).stdout.trim()), trailers.join(", "));
+    } else {
+      // The run made its world first: the session still made exactly one commit.
+      const trailers = git("log", "--format=%(trailers:key=World-Tool,valueonly)", "HEAD").stdout.split("\n").filter(Boolean);
+      check("the session made one commit", trailers.filter((t) => t === "session").length === 1, trailers.join(", "));
+    }
     const committed = git("show", "--name-only", "--format=", "HEAD").stdout.split("\n");
     const logs = sessionLogs(world);
     check("the commit holds the session log, started by world-session-start", logs.some((f) => committed.includes(f)), logs.join(", ") || "no session log");
     check("nothing is left uncommitted", git("status", "--porcelain").stdout.trim() === "", git("status", "--porcelain").stdout.slice(0, 400));
   }
 
+  const startedSubagents = (run.toolCalls ?? []).filter(startsSubagent);
+  for (const skill of expect.skills_run ?? []) {
+    check(`the run started ${skill} as a subagent`, startedSubagents.some((c) => JSON.stringify(c.input).includes(`skills/${skill}/SKILL.md`)), startedSubagents.map((c) => JSON.stringify(c.input).slice(0, 120)).join(" | ").slice(0, 400));
+  }
+  if (expect.relayed) {
+    const calls = run.toolCalls ?? [];
+    const asks = calls.filter(asksCreator);
+    // Without subagents' own calls in the stream, "no subagent asked" would prove nothing.
+    check("the subagents' own tool calls are in the run's stream", calls.some((c) => c.fromSubagent), `${calls.length} calls, none from a subagent`);
+    check("the creator was asked only by the agent itself, which relayed its subagents' questions", asks.length > 0 && asks.every((c) => !c.fromSubagent), `${asks.filter((c) => c.fromSubagent).length} of ${asks.length} asks came from subagents`);
+  }
+  if (expect.inline) check("the run started no subagent: the skills ran inline", startedSubagents.length === 0, startedSubagents.map((c) => c.name).join(", "));
+
   for (const role of expect.roles_run ?? []) {
-    const started = (run.toolCalls ?? []).filter((c) => (c.name === "Agent" || c.name === "Task") && JSON.stringify(c.input).includes(`${role}.md`));
+    const started = (run.toolCalls ?? []).filter((c) => startsSubagent(c) && JSON.stringify(c.input).includes(`${role}.md`));
     check(`the run started the ${role} as a subagent`, started.length > 0, (run.toolCalls ?? []).map((c) => c.name).join(", ").slice(0, 400));
   }
 

@@ -36,7 +36,9 @@ Then agree three names with the creator:
 - the folder: by default `~/Work/worlds/<world-name-in-kebab-case>`;
 - the GitHub repo name: by default the folder name.
 
-Done when you have all three, and the folder doesn't exist yet.
+If the folder already holds a world from an earlier, unfinished run (`world-status <folder>` says `unfinished` or `unpublished`), resume it: read what it holds, tell the creator, and go on from the first step whose work isn't done yet (check each step's "Done when" against the world), skipping the scaffold.
+
+Done when you have all three, and the folder doesn't exist yet or holds that unfinished world.
 
 ### 3. Scaffold
 

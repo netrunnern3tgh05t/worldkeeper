@@ -4,10 +4,15 @@ _Working name._ Agent tooling for building game, novel and TTRPG worlds into Obs
 
 Work in progress: see the spec in issue #1.
 
+## Start here
+
+The `world` skill (`skills/world/SKILL.md`) is the way in: it finds where your world stands and runs the right skill next, one at a time (explore an idea, create the world, sync answers from GitHub, a live session, or the world's look), each in a subagent where the agent can start one.
+
 ## Commands
 
 The package provides these commands:
 
+- `world-status [folder] [--json]` says where a folder stands and which skill comes next: the `world` skill's routing (`--help` lists the states).
 - `world-scaffold <world-dir>` creates an empty world: the canon folders, Templater templates and a `PURPOSE.md` stub.
 - `world-templates [world-dir]` regenerates the templates after the world adds its own types.
 - `world-publish <world-dir> [repo]` puts the world on GitHub as a private repo, with Git LFS and the ticket labels.

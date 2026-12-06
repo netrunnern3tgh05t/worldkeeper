@@ -199,6 +199,9 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     mkdirSync(join(world, "visual"), { recursive: true });
     copyFileSync(join(fixture("visual-valid"), "visual", "Style Bible.md"), join(world, "visual", "Style Bible.md"));
 
+    // world-status sends a world with answers waiting to world-sync first.
+    expect(JSON.parse(run("world-status", [world, "--json"]).stdout)).toMatchObject({ state: "inbox", next: ["world-sync"] });
+
     const inbox = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
     const answered = inbox.answers.find((a: { number: number }) => a.number === number);
     expect(answered).toMatchObject({ number, title: "Who lights the harbour?", state: "CLOSED", comments: [expect.objectContaining({ body: "The Lantern Guild." })] });
@@ -219,6 +222,13 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
     const after = JSON.parse(run("world-inbox", [world, "--json"]).stdout);
     expect(after.answers.map((a: { number: number }) => a.number)).not.toContain(number);
     expect(after.hand_edits).toEqual([]);
+    // world-status reports what world-inbox lists (earlier tests' issues may still wait in this repo):
+    // with anything waiting it says sync; with nothing, the creator chooses a session or the world's look.
+    const status = JSON.parse(run("world-status", [world, "--json"]).stdout);
+    const numbers = (list: { number: number }[]) => list.map((i) => i.number);
+    expect(status.waiting).toMatchObject({ answers: numbers(after.answers), closed_unanswered: numbers(after.closed_unanswered), hand_edits: [] });
+    const waiting = after.answers.length + after.closed_unanswered.length > 0;
+    expect(status).toMatchObject(waiting ? { state: "inbox", next: ["world-sync"] } : { state: "ready", next: ["world-session", "medium-visual"] });
 
     // Run again: nothing new is committed, and the issue isn't linked twice.
     const again = run("world-commit", [world, "--json"]);

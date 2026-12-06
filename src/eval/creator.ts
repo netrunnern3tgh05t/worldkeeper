@@ -6,7 +6,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { canonPrint } from "./canon-print.js";
 
 interface CreatorState {
@@ -19,10 +19,29 @@ interface CreatorState {
 }
 
 
+const USAGE =
+  'Usage: ask-creator "<message to the creator>", or ask-creator --file <path> for a long message (markdown headings, several lines): sends one message to the creator; their reply is the output.\n';
 const statePath = process.argv[2];
-const message = process.argv.slice(3).join(" ").trim();
+const args = process.argv.slice(3);
+// A lone flag is the agent asking how to use the command, not something to say to the creator.
+if (args.length === 1 && /^(-h|--help|-help|help)$/.test(args[0].trim())) {
+  process.stdout.write(USAGE);
+  process.exit(0);
+}
+/** The message: the arguments, or with --file the file's text (a permission check refuses some long messages as arguments). */
+function readMessage(): string {
+  if (args[0] !== "--file") return args.join(" ").trim();
+  if (args.length !== 2) return "";
+  try {
+    return readFileSync(resolve(args[1]), "utf8").trim();
+  } catch {
+    process.stderr.write(`ask-creator: can't read ${args[1]}.\n`);
+    process.exit(2);
+  }
+}
+const message = readMessage();
 if (!statePath || !message) {
-  process.stderr.write('Usage: ask-creator "<message to the creator>"\n');
+  process.stderr.write(USAGE);
   process.exit(2);
 }
 const state = JSON.parse(readFileSync(statePath, "utf8")) as CreatorState;
