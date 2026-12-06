@@ -21,7 +21,9 @@
     "world-agenda": "dist/cli/world-agenda.js",
     "world-seed": "dist/cli/world-seed.js",
     "world-retro-pr": "dist/cli/world-retro-pr.js",
-    "world-prompt": "dist/cli/world-prompt.js"
+    "world-prompt": "dist/cli/world-prompt.js",
+    "world-generate": "dist/cli/world-generate.js",
+    "world-lock": "dist/cli/world-lock.js"
   },
   "files": [
     "dist",

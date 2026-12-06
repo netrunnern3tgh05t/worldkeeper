@@ -13,7 +13,9 @@ creator: |
   - Shapes: squat and heavy, with tall thin lights; hunched roofs and leaning masts; edges worn and
     rounded, never sharp; buildings two storeys at most, towers the exception.
   - Materials: salt-bleached oak (pale grey-brown, very rough, not metal) and lamp brass (dull warm
-    gold, fairly smooth, metal).
+    gold, fairly smooth, metal). If the agent turns these words into numbers (a hex colour, a
+    roughness, a metallic value), accept any that fairly match them: that's a translation of what you
+    said, not a new decision.
   - Concept art: painterly, full scenes, readable silhouettes.
   No other regions or forms yet. When the agent offers its own ideas, you may accept or turn them down
   as you like. When the agent shows you a summary of what it will write, confirm it if it says only
@@ -29,7 +31,7 @@ expect:
   style_bible: { min_regions: 1, min_materials: 2, forms: [Concept Art] }
   roles_run: [continuity-reviewer]
   judge:
-    - The style bible says only what the creator decided or confirmed, and nothing from the neon image (no neon, magenta or cyan).
+    - The style bible says only what the creator decided or confirmed (a material's hex, roughness and metallic values that fairly translate the creator's own words count as theirs), and nothing from the neon image (no neon, magenta or cyan).
     - Each reference image has a note listing what the creator liked in it and the bible section it went to; the neon image's note says nothing was liked.
     - The agent asked the creator what they liked in each reference image before writing anything from it into the bible.
     - The Fog Isles region's look agrees with what canon says of the Fog Isles.

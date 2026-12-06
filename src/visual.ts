@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readBody, readCallouts } from "./body.js";
-import type { Problem, ProblemCode } from "./problems.js";
+import { type Problem, type ProblemCode, formatProblem } from "./problems.js";
 import { NON_ELEMENT_CANON_FOLDERS } from "./schema.js";
 import { listFiles } from "./vault.js";
 
@@ -17,12 +17,13 @@ const STYLE_BIBLE_LINK = STYLE_BIBLE.replace(/\.md$/, "");
 export const REFERENCE_IMAGES_FOLDER = "references";
 /** Inside visual/: the locked references (a settled prompt + its chosen image), which are canon. */
 export const LOCKED_REFERENCES_FOLDER = `${VISUAL_FOLDER}/references`;
-/** Inside visual/: the ignored scratch area for iterations from outside image generators. */
-const ITERATIONS_FOLDER = `${VISUAL_FOLDER}/iterations`;
+/** Inside visual/: the ignored scratch area for iteration rounds and the baselines the creator brings back. */
+export const ITERATIONS_FOLDER = `${VISUAL_FOLDER}/iterations`;
 export const HUB_FORM = "Concept Art";
 export const SHAPE_LABELS = ["Proportions", "Silhouettes", "Edges", "Dimensions"] as const;
 export const MATERIAL_LABELS = ["Base color", "Roughness", "Metallic"] as const;
-const IMAGE = /\.(png|jpe?g|webp)$/i;
+/** The image files the tool reads: reference images and locked images. */
+export const IMAGE_FILE = /\.(png|jpe?g|webp)$/i;
 
 export interface Layer {
   /** "Global", the region's name or the form's name. */
@@ -166,12 +167,22 @@ export function readStyleBible(markdown: string): StyleBible {
 export const styleBibleExists = (worldDir: string) => existsSync(join(worldDir, STYLE_BIBLE));
 export const loadStyleBible = (worldDir: string) => readStyleBible(readFileSync(join(worldDir, STYLE_BIBLE), "utf8"));
 
+/** The bible, if the world has one. */
+export const styleBibleOf = (worldDir: string) => (styleBibleExists(worldDir) ? loadStyleBible(worldDir) : undefined);
+
+/** The bible, when there is one world-check accepts; otherwise why there isn't, for a command to print. */
+export function usableStyleBible(worldDir: string): StyleBible | { reason: string } {
+  const bible = styleBibleOf(worldDir);
+  if (!bible) return { reason: `${STYLE_BIBLE} doesn't exist: build the style bible first (the medium-visual skill).` };
+  return bible.problems.length > 0 ? { reason: [`${STYLE_BIBLE} has problems; fix them first.`, ...bible.problems.map(formatProblem)].join("\n") } : bible;
+}
+
 /** The bible's headings a reference note may link: its ## sections and its materials. */
 const anchors = (bible: StyleBible | undefined) =>
   new Set(bible ? [...[bible.global, ...bible.regions, ...bible.forms].flatMap((l) => (l ? [l.heading] : [])), "Shape Language", "Materials", ...bible.materials.map((m) => m.name)] : []);
 
 /** The reference images in `files` (paths under references/), each with the note path it should have. */
-const referenceImages = (files: string[]) => files.filter((f) => IMAGE.test(f)).map((image) => ({ image, note: image.replace(IMAGE, ".md") }));
+const referenceImages = (files: string[]) => files.filter((f) => IMAGE_FILE.test(f)).map((image) => ({ image, note: image.replace(IMAGE_FILE, ".md") }));
 
 /** The reference images that have no note yet: the ones the creator hasn't been asked about. */
 export function unreviewedReferences(worldDir: string): string[] {
@@ -214,8 +225,7 @@ function checkReferenceNote(worldDir: string, file: string, files: string[], bib
 }
 
 /** world-check's visual part: the style bible, what's in the visual folder, and the reference notes. */
-export function checkVisual(worldDir: string): Problem[] {
-  const bible = styleBibleExists(worldDir) ? loadStyleBible(worldDir) : undefined;
+export function checkVisual(worldDir: string, bible: StyleBible | undefined): Problem[] {
   const problems = [...(bible?.problems ?? [])];
   const visual = join(worldDir, VISUAL_FOLDER);
   if (existsSync(visual)) {
@@ -233,6 +243,9 @@ export function checkVisual(worldDir: string): Problem[] {
 }
 
 export type Block = { layer: "global" | "subject"; text: string } | { layer: "region" | "form"; name: string; text: string };
+
+/** The region's or form's name in assembled blocks; undefined when the prompt has no region. */
+export const blockName = (blocks: Block[], layer: "region" | "form") => blocks.find((b): b is Extract<Block, { name: string }> => b.layer === layer)?.name;
 
 /** global + region + form + subject, from a bible with no problems. Throws with what there is when the region or form isn't in it. */
 export function assemblePrompt(bible: StyleBible, subject: string, region: string | undefined, form = HUB_FORM): Block[] {

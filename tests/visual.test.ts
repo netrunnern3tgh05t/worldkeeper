@@ -99,8 +99,7 @@ describe("world-check on the visual folder", () => {
     const dir = visualWorld();
     writeFileSync(join(dir, "visual", "Notes.md"), "# Notes\n");
     cpSync(join(dir, "references", "harbour-at-dusk.png"), join(dir, "visual", "harbour.png"));
-    mkdirSync(join(dir, "visual", "references"), { recursive: true });
-    writeFileSync(join(dir, "visual", "references", "Lamp-Keeper.md"), "# Lamp-Keeper\n");
+    cpSync(fixture("visual-locked"), dir, { recursive: true });
     mkdirSync(join(dir, "visual", "iterations"), { recursive: true });
     writeFileSync(join(dir, "visual", "iterations", "try-3.png"), "");
     expect(codes(dir)).toEqual([

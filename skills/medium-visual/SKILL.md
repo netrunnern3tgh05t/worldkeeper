@@ -1,15 +1,15 @@
 ---
 name: medium-visual
-description: Build or refresh a world's visual style bible from its canon and the creator's reference images, so image agents can make art in the world's look. Use when the creator wants to define, update or add references to their world's look, art style or visual style.
+description: Build a world's visual style bible from its canon and the creator's reference images, or iterate one piece (concept art, or a sketch, illustration, icon or 3D form from it) into a locked reference. Use when the creator wants to define or update their world's look or art style, add references, make or refine a piece of art for it, or lock one as settled.
 ---
 
-# medium-visual: build the style bible
+# medium-visual: the world's look
 
-A session about the world's look with the **creator**, the person whose world it is. It reviews the reference images they dropped into `references/`, turns what they confirm into the style bible, `visual/Style Bible.md`, and ends with it reviewed and committed, and `VISUAL.md` regenerated for image agents.
+A session about the world's look with the **creator**, the person whose world it is. It does one of two things: **build** the style bible, `visual/Style Bible.md`, from the reference images they dropped into `references/` and what they confirm; or **iterate** one piece from their baseline into a locked reference. It ends with the change reviewed and committed, and `VISUAL.md` regenerated for image agents.
 
 Read these, from the root of the tool's repo, before you start:
 
-- `reference/visual.md`: the style bible's format, the reference notes, and visual gaps.
+- `reference/visual.md`: the style bible's format, the reference notes, iterating a piece, locked references, and visual gaps.
 - `agents/sparring-partner.md`: how you talk in the session.
 - `agents/scribe.md`: how you keep the session's record and end it.
 - `reference/canon.md`: how canon is written.
@@ -19,7 +19,7 @@ Read these, from the root of the tool's repo, before you start:
 
 ## The one rule
 
-The style bible gets what the creator confirmed, and only that: never an image itself, never a quality they didn't pick, never a world fact canon doesn't settle.
+The style bible gets what the creator confirmed, and only that: never an image itself, never a quality they didn't pick, never a world fact canon doesn't settle. A piece is locked only when the creator says it is settled, with the image they chose.
 
 ## Steps
 
@@ -35,29 +35,20 @@ Done when the sync has reported, or found nothing to sync.
 
 Run `world-session-start`: it creates the session log and prints its path. Keep it as `agents/scribe.md` says.
 
-Read what canon already says of the world's look: `PURPOSE.md` (its medium and touchstones), `visual/Style Bible.md` if there is one, and the elements for the places, factions and cultures whose look the bible will hold. List the images in `references/` that have no note beside them. Tell the creator what you found, and record it in the log.
+Read what canon already says of the world's look: `PURPOSE.md` (its medium and touchstones), `visual/Style Bible.md` if there is one, the locked references in `visual/references/`, and the elements for the places, factions and cultures whose look the session touches. List the images in `references/` that have no note beside them, and the baseline images in `visual/iterations/`. Tell the creator what you found, and record it in the log.
 
-Done when the log holds what exists and which references are new.
+Done when the log holds what exists, which references are new, and which baselines are waiting.
 
-### 3. Review the references
+### 3. Build or iterate
 
-For each new reference image, one at a time: look at it, then ask the creator what they like about it, as `reference/visual.md` says. Record each confirmed quality, and the section it goes to, in the draft changes.
+Ask the creator which they want today, unless they've said: build the style bible, or iterate a piece. Iterating needs a bible: without one, build it first. Then follow the branch, from its first step to its last:
 
-Done when every new reference has its confirmed qualities (or "nothing") in the draft changes.
+- **Build**: `skills/medium-visual/build.md` in the tool's repo.
+- **Iterate**: `skills/medium-visual/iterate.md` in the tool's repo.
 
-### 4. Build the bible
+Done when the branch's last step is done.
 
-With the creator, as the sparring partner, settle each part `reference/visual.md` names: the global look, a region for each faction or biome that looks distinct, the shape language, the named materials, and the concept art form, then any other form they want. Draft each prompt block from what they confirmed and canon says, and read it back to them. When a part needs a world fact canon doesn't settle, record it in the log as a visual gap, and leave that point open.
-
-Done when the creator says the bible is complete for now.
-
-### 5. Confirm and write
-
-End the session as `agents/scribe.md` says: the summary lists the bible's sections as they'll be written, each reference note, and the visual gaps to open. Write the confirmed changes: the bible, and a note for each reviewed reference. Then run `world-prompt "<a subject from canon>" --region <a region>` and show the creator the prompt it assembles.
-
-Done when the creator has confirmed the summary, its changes are written, and `world-check` passes.
-
-### 6. Review
+### 4. Review
 
 Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo, in a fresh context: start it as a subagent whenever you can, given that file as its instructions. The fresh context is the point: you wrote the change, so you can't read it as a newcomer would. Without subagents, follow the role yourself, reading the change afresh. Give it the world's folder, and as the source of every change: "decided in the session", with the session log's path. Its verdict:
 - `pass`: go on.
@@ -66,27 +57,27 @@ Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo,
 
 Done when the reviewer has reported `pass` or `conflict`.
 
-### 7. Regenerate the guides and open gaps
+### 5. Regenerate the guides and open gaps
 
 Run `world-agents`: it rewrites `AGENTS.md` and `VISUAL.md`. Open each visual gap the confirmed summary lists, as `reference/visual.md` says, with `world-gap <gap-file>` (the gap file's fields are in `world-gap --help`). Then run `world-check`.
 
 Done when `world-agents` has run, every visual gap has an issue, and `world-check` passes.
 
-### 8. Commit
+### 6. Commit
 
-Run `world-commit --session <log>`, with the session log's path. It commits the bible, the reference notes and images, the guides and the log together, and pushes.
+Run `world-commit --session <log>`, with the session log's path. It commits the bible, the reference notes and images, the locked references, the guides and the log together, and pushes; the locked images go to Git LFS.
 
 If it exits 1, fix what it lists, then run it again.
 
 Done when `world-commit` exits 0.
 
-### 9. Report
+### 7. Report
 
-Tell the creator: the commit's URL; the bible's regions, materials and forms; the references reviewed; the gaps opened; and where the session log is.
+Tell the creator: the commit's URL; what changed in the bible (its regions, materials and forms, when built); the references reviewed or the piece locked; the gaps opened; and where the session log is.
 
 Done when the report holds all five.
 
-### 10. Retro
+### 8. Retro
 
 Run the retro as `agents/retro.md` in the tool's repo says, with this skill's name, where the run shows (the session commit's URL), and your run notes.
 

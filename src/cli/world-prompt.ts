@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { formatProblem } from "../problems.js";
-import { HUB_FORM, STYLE_BIBLE, assemblePrompt, loadStyleBible, styleBibleExists } from "../visual.js";
+import { HUB_FORM, STYLE_BIBLE, assemblePrompt, usableStyleBible } from "../visual.js";
 import { parseArgs, requireDirectory, usageError } from "./args.js";
 
 const spec = {
@@ -23,9 +22,8 @@ function fail(message: string): never {
   process.stdout.write(`world-prompt: ${message}\n`);
   process.exit(1);
 }
-if (!styleBibleExists(worldDir)) fail(`${STYLE_BIBLE} doesn't exist: build the style bible first (the medium-visual skill).`);
-const bible = loadStyleBible(worldDir);
-if (bible.problems.length > 0) fail(`${STYLE_BIBLE} has problems; fix them first.\n${bible.problems.map(formatProblem).join("\n")}`);
+const bible = usableStyleBible(worldDir);
+if ("reason" in bible) fail(bible.reason);
 
 const blocks = (() => {
   try {

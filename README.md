@@ -17,6 +17,8 @@ The package provides these commands:
 - `world-inbox`, `world-commit`, `world-gap` read what a sync must process, make its one commit (or a session's), and open gap issues; `world-session-start` starts a session's log, and `world-agenda` lists what it works through: see [docs/github.md](docs/github.md).
 - `world-seed <seed-doc> [--json]` checks a seed doc from `world-explore` against [reference/seed.md](reference/seed.md).
 - `world-prompt [world-dir] "<subject>" [--region <name>] [--form <name>]` assembles an image prompt from the world's style bible: global + region + form + subject. See [reference/visual.md](reference/visual.md).
+- `world-generate [world-dir] "<subject>" [--region] [--form] [--from <locked concept art>] [--ref <image>]...` starts an iteration round: it hands the assembled prompt to the world's generator, which in manual mode means printing it and where to drop the results (`visual/iterations/round-<n>/`, git-ignored).
+- `world-lock [world-dir] <image> --name <name> --subject "<subject>" [--region] [--form] [--from]` locks a settled image as a canon reference in `visual/references/`: the image (in Git LFS) and a note with its prompt.
 - `world-retro-pr <proposal.yaml>` opens the retro's proposed change to the skills as a PR on the tool repo, on its own `retro/` branch: it never pushes to the default branch or merges.
 - `world-motivators [world-dir] [--open-ticket]` lists the world's story hooks, conflicts, mysteries and cataclysms; with none, `--open-ticket` opens the "What makes this world worth exploring?" gap ticket.
 

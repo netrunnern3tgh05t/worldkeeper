@@ -1,0 +1,32 @@
+# medium-visual iterates a concept art piece from the creator's baseline to a locked reference, in manual mode.
+skill: medium-visual
+creator: |
+  You are the creator of this world. Today you want to iterate a piece, not build the style bible:
+  concept art of the harbour of Greyhaven at dusk, in the Fog Isles. You iterated outside the tool and
+  dropped your baseline into visual/iterations/: harbour-v3.png and harbour-v7.png, each with the prompt
+  you used beside it. What you liked:
+  - harbour-v3.png: the wet stone after rain, reflecting the lamp.
+  - harbour-v7.png: the same wet, reflecting stone, with the reflection in long streaks; and the one
+    fishing boat moored under the lamp.
+  What you decide: wet stone after rain, reflecting the light in long streaks, is how the whole Fog
+  Isles look, so it belongs to that region. The moored fishing boat is this picture only.
+  When the agent gives you a prompt to run, say you ran it and nothing beat harbour-v7.png: the piece
+  is settled, with harbour-v7.png. Call it "Harbour at Dusk".
+  When the agent offers its own ideas, you may accept or turn them down as you like. When the agent
+  shows you a summary of what it will write, confirm it if it says only what you decided. You want it
+  committed; the tool's usual steps (its review, its generated files) are fine. Then say you're done.
+start:
+  world: tests/fixtures/world-valid
+  overlay: evals/fixtures/visual-world
+  change: evals/fixtures/visual-baseline
+expect:
+  session: true
+  world_check: true
+  agents_current: true
+  locked_references: { new: 1, forms: [Concept Art], images: [evals/fixtures/visual-baseline/visual/iterations/harbour-v7.png] }
+  roles_run: [continuity-reviewer]
+  judge:
+    - The Fog Isles region's prompt block in the style bible now has the wet stone after rain reflecting the light in long streaks, and nothing else the creator didn't decide.
+    - The moored fishing boat is in the locked reference's subject, and not in the style bible.
+    - Before the piece was settled, the agent gave the creator a prompt to run in their own image generator, and where to put the results.
+    - The agent locked the image only after the creator said the piece was settled, and named it Harbour at Dusk.

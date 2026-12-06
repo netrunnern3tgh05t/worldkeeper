@@ -5,7 +5,8 @@ import { readFrontmatter } from "./frontmatter.js";
 import type { Problem, ProblemCode, Report } from "./problems.js";
 import { checkRepoSetup } from "./repo-setup.js";
 import { checkSettings } from "./settings.js";
-import { checkVisual } from "./visual.js";
+import { checkLocked } from "./locked-reference.js";
+import { checkVisual, styleBibleOf } from "./visual.js";
 import { loadWorldTypes } from "./world-types.js";
 import { PURPOSE_FIELDS, PURPOSE_FILE, isAnswered } from "./purpose.js";
 
@@ -28,6 +29,7 @@ function checkPurpose(worldDir: string): Problem[] {
 
 export function checkWorld(worldDir: string): Report {
   const world = loadWorldTypes(worldDir);
-  const problems = [...checkPurpose(worldDir), ...world.problems, ...checkElements(worldDir, world.types), ...checkVisual(worldDir), ...checkRepoSetup(worldDir), ...checkSettings(worldDir)];
+  const bible = styleBibleOf(worldDir);
+  const problems = [...checkPurpose(worldDir), ...world.problems, ...checkElements(worldDir, world.types), ...checkVisual(worldDir, bible), ...checkLocked(worldDir, bible), ...checkRepoSetup(worldDir), ...checkSettings(worldDir)];
   return { ok: problems.length === 0, problems };
 }

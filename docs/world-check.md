@@ -84,6 +84,11 @@ Without `--json`, stdout holds a readable summary of the same problems.
 | `reference-missing-image` | A note in `references/` has no image of its own name beside it (`harbour.md` needs `harbour.png`, `.jpg` or `.webp`). |
 | `reference-invalid-note` | A reference note lists nothing under `## Liked`. |
 | `reference-unresolved-link` | A `## Liked` item doesn't end with a link to a style bible section or material (or isn't the lone `nothing`). |
+| `locked-missing-image` | A locked reference note in `visual/references/` has no image of its own name beside it. |
+| `locked-missing-note` | A locked image in `visual/references/` has no note beside it. |
+| `locked-invalid-note` | A locked note lacks its `subject` or `form`, or doesn't have exactly one `> [!prompt]` block (in `field`). |
+| `locked-unknown-name` | A locked note's `form` or `region` (in `field`) isn't in the style bible. |
+| `locked-derived-without-concept-art` | A locked derived form (any form but Concept Art) has no `from`, or its `from` isn't a locked Concept Art piece. |
 
 Missing `narrator`, `reliability` or `truth` on a text is reported as `element-missing-field`.
 

@@ -12,7 +12,8 @@ import { canonElements } from "../canon-elements.js";
 import { readFrontmatter } from "../frontmatter.js";
 import { MOTIVATOR_TICKET_TITLE, findMotivators } from "../motivators.js";
 import { VISUAL_GUIDE } from "../visual-guide.js";
-import { REFERENCE_IMAGES_FOLDER, STYLE_BIBLE, readStyleBible, sameName, unreviewedReferences } from "../visual.js";
+import { lockedReferences } from "../locked-reference.js";
+import { ITERATIONS_FOLDER, LOCKED_REFERENCES_FOLDER, REFERENCE_IMAGES_FOLDER, STYLE_BIBLE, readStyleBible, sameName, unreviewedReferences } from "../visual.js";
 import { judge } from "./judge.js";
 import { sh } from "./shell.js";
 
@@ -58,6 +59,14 @@ export interface Expectations {
   seed_doc?: { min_motivators?: number; min_questions?: number };
   /** visual/Style Bible.md: committed, world-check-clean, with a global layer, at least this many regions and materials, these forms; world-prompt assembles global + region + form + subject from it; every reference image has its note. */
   style_bible?: { min_regions?: number; min_materials?: number; forms?: string[] };
+  /**
+   * The locked references the run added (0: none), their forms, and the images (paths in the tool's repo) each
+   * locked image must be a copy of; each committed, its image in Git LFS, its prompt what world-prompt assembles
+   * now, the iteration scratch untracked.
+   */
+  locked_references?: { new: number; forms?: string[]; images?: string[] };
+  /** Files the run must leave as they were at the start: not committed changed, not changed in the folder. */
+  unchanged?: string[];
   /** Issues still open after the run. */
   issues_open?: number[];
   /** The run opened at least one gap issue (labelled `primary` too, with primary: true). */
@@ -380,6 +389,40 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
     check("every reference image has its note", unreviewed.length === 0, unreviewed.join(", "));
   }
 
+  if (expect.locked_references) {
+    const want = expect.locked_references;
+    const notes = (ref: string) => git("ls-tree", "-r", "--name-only", ref, "--", LOCKED_REFERENCES_FOLDER).stdout.split("\n").filter((f) => f.endsWith(".md"));
+    // A run without a starting world has nothing locked before it.
+    const before = new Set(run.startHead ? notes(run.startHead) : []);
+    const added = notes("HEAD").filter((f) => !before.has(f));
+    check(`the run locked ${want.new} reference${want.new === 1 ? "" : "s"}`, added.length === want.new, added.join(", ") || "none");
+    const locked = lockedReferences(world);
+    const wanted = (want.images ?? []).map((f) => readFileSync(join(toolRepo, f)));
+    for (const note of added) {
+      const ref = locked.find((r) => r.file === note);
+      const image = ref?.images.length === 1 ? ref.images[0] : undefined;
+      check(`${note} and its one image are committed`, image !== undefined && isCommitted(note) && isCommitted(image), ref?.images.join(", "));
+      if (!ref || !image) continue;
+      const pointer = git("cat-file", "-p", `HEAD:${image}`).stdout;
+      check(`${image} is stored in Git LFS`, pointer.startsWith("version https://git-lfs.github.com/spec/"), pointer.slice(0, 120));
+      if (wanted.length > 0) check(`${image} is the image the creator chose`, wanted.some((w) => w.equals(readFileSync(join(world, image)))));
+      const args = [world, ref.subject ?? "", ...(ref.region ? ["--region", ref.region] : []), ...(ref.form ? ["--form", ref.form] : [])];
+      const assembled = node(toolRepo, "world-prompt", args).stdout.trim();
+      check(`${note}'s prompt is the layered prompt world-prompt assembles`, assembled !== "" && ref.prompt === assembled, `${ref.prompt?.slice(0, 200)} | ${assembled.slice(0, 200)}`);
+    }
+    const forms = added.map((n) => locked.find((r) => r.file === n)?.form ?? "?");
+    for (const form of want.forms ?? []) check(`a ${form} piece was locked`, forms.some((f) => sameName(f, form)), forms.join(", "));
+    const scratch = git("ls-files", "--", ITERATIONS_FOLDER).stdout.trim();
+    check(`nothing in ${ITERATIONS_FOLDER}/ is tracked`, scratch === "", scratch.slice(0, 300));
+  }
+
+  if (expect.unchanged) {
+    for (const file of expect.unchanged) {
+      const changed = run.startHead ? git("diff", "--name-only", run.startHead, "--", file).stdout.trim() : "";
+      check(`${file} is unchanged`, changed === "" && git("status", "--porcelain", "--", file).stdout.trim() === "");
+    }
+  }
+
   if (expect.history_excludes) {
     const history = git("log", "-p", `${run.startHead}..HEAD`).stdout.toLowerCase();
     for (const text of expect.history_excludes) check(`no commit of the run contains "${text}"`, !history.includes(text.toLowerCase()));
@@ -452,7 +495,7 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
 
   if (expect.judge?.length) {
     const worldFiles = existsSync(world)
-      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), STYLE_BIBLE, ...referenceNotes(world), ...sessionLogs(world)]
+      ? ["PURPOSE.md", "world.yaml", ...canonElements(world).map((e) => e.file), STYLE_BIBLE, ...referenceNotes(world), ...lockedReferences(world).map((r) => r.file), ...sessionLogs(world)]
           .filter((f) => existsSync(join(world, f)))
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
       : ["(no world was written)"];

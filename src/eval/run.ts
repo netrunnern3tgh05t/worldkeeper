@@ -55,6 +55,8 @@ type Concept = { expect: Expectations; start?: Start } & (
 interface Start {
   /** A fixture world, relative to the tool's repo. */
   world: string;
+  /** A folder copied over the fixture world before it is published: part of its starting canon. */
+  overlay?: string;
   /**
    * Issues to open after publishing, as #1, #2..., with the creator's answer and whether it is closed.
    * labels replace the default `gap` (a continuity issue gets the tool's mark in its body too).
@@ -146,6 +148,7 @@ function setUpToolRepo(repo: string, hidden: string): string {
 /** Publish the starting world to the sandbox, open its issues, and apply the change. Returns the commit the run starts from. */
 function setUp(start: Start, world: string, repo: string, repoName: string, hidden: string): string {
   cpSync(join(toolRepo, start.world), world, { recursive: true });
+  if (start.overlay) cpSync(join(toolRepo, start.overlay), world, { recursive: true });
   const published = sh("node", [join(toolRepo, "dist", "cli", "world-publish.js"), world, repoName]);
   if (published.status !== 0) throw new Error(`can't publish the starting world: ${published.stderr || published.stdout}`);
   for (const issue of start.issues ?? []) {

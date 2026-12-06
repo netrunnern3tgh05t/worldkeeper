@@ -30,7 +30,12 @@ export type ProblemCode =
   | "visual-unexpected-file"
   | "reference-missing-image"
   | "reference-invalid-note"
-  | "reference-unresolved-link";
+  | "reference-unresolved-link"
+  | "locked-missing-image"
+  | "locked-missing-note"
+  | "locked-invalid-note"
+  | "locked-unknown-name"
+  | "locked-derived-without-concept-art";
 
 export interface Problem {
   /** Stable identifier of the defect class. */

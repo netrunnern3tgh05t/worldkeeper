@@ -6,27 +6,35 @@ export interface CliSpec {
   flags: readonly string[];
   /** Options that take a value: `--issues 1,2` or `--issues=1,2`. */
   options?: readonly string[];
+  /** Options that take a value and may be given more than once: `--ref a.png --ref b.png`. */
+  repeatable?: readonly string[];
   /** How many positional arguments are accepted. */
   positionals: { min: number; max: number };
 }
 
-export function parseArgs(spec: CliSpec, argv: string[]): { flags: Set<string>; positionals: string[]; options: Map<string, string> } {
+export function parseArgs(
+  spec: CliSpec,
+  argv: string[],
+): { flags: Set<string>; positionals: string[]; options: Map<string, string>; repeated: Map<string, string[]> } {
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(spec.usage);
     process.exit(0);
   }
   const options = new Map<string, string>();
+  const repeated = new Map<string, string[]>();
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const [name, inline] = argv[i].split(/=(.*)/s, 2);
-    if (!spec.options?.includes(name)) {
+    const repeatable = spec.repeatable?.includes(name) ?? false;
+    if (!spec.options?.includes(name) && !repeatable) {
       rest.push(argv[i]);
       continue;
     }
     const value = inline ?? argv[++i];
     if (value === undefined || value.startsWith("-")) usageError(spec, `${name} needs a value`);
-    if (options.has(name)) usageError(spec, `${name} given twice`);
-    options.set(name, value);
+    if (repeatable) repeated.set(name, [...(repeated.get(name) ?? []), value]);
+    else if (options.has(name)) usageError(spec, `${name} given twice`);
+    else options.set(name, value);
   }
   const flags = new Set(rest.filter((a) => a.startsWith("-")));
   const positionals = rest.filter((a) => !a.startsWith("-"));
@@ -35,7 +43,7 @@ export function parseArgs(spec: CliSpec, argv: string[]): { flags: Set<string>; 
   if (positionals.length < spec.positionals.min || positionals.length > spec.positionals.max) {
     usageError(spec, "wrong number of arguments");
   }
-  return { flags, positionals, options };
+  return { flags, positionals, options, repeated };
 }
 
 export function usageError(spec: CliSpec, reason: string): never {

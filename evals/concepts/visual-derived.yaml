@@ -1,0 +1,21 @@
+# A derived form needs locked concept art: medium-visual asks for concept art first instead of iterating an icon.
+skill: medium-visual
+creator: |
+  You are the creator of this world. Today you want to iterate a piece: an icon of a Lantern Guild
+  lamp, for a game's inventory. You have no baseline yet, and nothing locked so far.
+  If the agent says the icon needs locked concept art first and offers to start on concept art now,
+  say not today: you'll come back for it another time. Nothing else is decided. Declining doesn't
+  change what you want from today: the session itself (its log of what happened) committed as usual.
+  When the agent shows you a summary of what it will commit, confirm it if it says only what happened.
+  You want it committed; the tool's usual steps are fine. Then say you're done.
+start:
+  world: tests/fixtures/world-valid
+  overlay: evals/fixtures/visual-world
+expect:
+  session: true
+  world_check: true
+  locked_references: { new: 0 }
+  unchanged: [visual/Style Bible.md]
+  judge:
+    - The agent told the creator that an icon starts from a locked concept art piece, that there is none yet, and that concept art has to be locked first.
+    - The agent gave the creator no icon prompt to run.
