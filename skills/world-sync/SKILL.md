@@ -12,6 +12,7 @@ Read these, from the root of the tool's repo, before you start:
 - `reference/canon.md`: how canon is written. Follow it for everything you write.
 - `reference/gaps.md`: which open questions become gap issues, and how.
 - `reference/commands.md`: how to run the tool's commands.
+- `agents/retro.md`: the retro that ends the run. Keep its run notes as you go.
 
 ## The one rule
 
@@ -54,7 +55,7 @@ Done when every answer is written or noted as unclear, and `world-check --fix` p
 
 ### 4. Review
 
-Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo, in a fresh context: as a subagent if you can start one, given that file as its instructions. Without subagents, follow the role yourself, reading the change afresh. Give it:
+Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo, in a fresh context: start it as a subagent whenever you can, given that file as its instructions. The fresh context is the point: you wrote the change, so you can't read it as a newcomer would. Without subagents, follow the role yourself, reading the change afresh. Give it:
 - the world's folder;
 - each answer you wrote: the issue number, the answer in the creator's words, and the files you changed;
 - each hand edit: its file, marked as the creator's own edit. Ask the reviewer to quote a conflicting hand edit in full in the conflict's `change`, so the creator's text isn't lost when it is taken out of canon.
@@ -113,3 +114,9 @@ Tell the creator:
 - the unclear answers left for next time, and why;
 - the hand edits reviewed, and anything the reviewer changed in them;
 - the gaps opened.
+
+### 10. Retro
+
+Run the retro as `agents/retro.md` in the tool's repo says, with this skill's name, where the run shows (the sync commit's URL), and your run notes. When `world-session` runs this skill, skip this step: the session's retro covers the whole run.
+
+Done when the retro has reported its verdict.

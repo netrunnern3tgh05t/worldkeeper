@@ -14,6 +14,7 @@ Read these, from the root of the tool's repo, before you start:
 - `reference/canon.md`: how canon is written.
 - `reference/gaps.md`: which open questions become gap issues.
 - `reference/commands.md`: how to run the tool's commands.
+- `agents/retro.md`: the retro that ends the run. Keep its run notes as you go.
 
 ## The one rule
 
@@ -51,7 +52,7 @@ Done when the creator has confirmed the summary, its changes are in canon, and `
 
 ### 5. Review
 
-Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo, in a fresh context: as a subagent if you can start one, given that file as its instructions. Without subagents, follow the role yourself, reading the change afresh. Give it the world's folder, and as the source of every change: "decided in the session", with the session log's path. Its verdict:
+Run the continuity reviewer, `agents/continuity-reviewer.md` in the tool's repo, in a fresh context: start it as a subagent whenever you can, given that file as its instructions. The fresh context is the point: you wrote the change, so you can't read it as a newcomer would. Without subagents, follow the role yourself, reading the change afresh. Give it the world's folder, and as the source of every change: "decided in the session", with the session log's path. Its verdict:
 - `pass`: go on.
 - `conflict`: the conflicting material is out of canon and raised as an issue. Tell the creator, and record it in the log.
 - `blocked`: stop. Tell the creator what only they can settle; commit nothing.
@@ -77,3 +78,9 @@ Done when `world-commit` exits 0.
 Tell the creator: the commit's URL; the issues closed; the conflicts raised; the gaps opened; and where the session log is.
 
 Done when the report holds all five.
+
+### 9. Retro
+
+Run the retro as `agents/retro.md` in the tool's repo says, with this skill's name, where the run shows (the session commit's URL), and your run notes.
+
+Done when the retro has reported its verdict.

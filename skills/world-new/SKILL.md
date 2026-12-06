@@ -11,6 +11,7 @@ Read these, from the root of the tool's repo, before you start:
 
 - `reference/canon.md`: how canon is written. Follow it for every element you write.
 - `reference/commands.md`: how to run the tool's commands.
+- `agents/retro.md`: the retro that ends the run. Keep its run notes as you go.
 - `reference/seed.md` and `reference/gaps.md`, when the creator brings a seed doc.
 
 ## The one rule
@@ -118,3 +119,9 @@ Done when every qualifying open question has a gap issue and `world-commit` exit
 Tell the creator where the world is (folder and repo URL), what was written, the gap issues opened, and what comes next: a live session to build the world, and the ticket if one was opened, which they can answer from anywhere by commenting on GitHub.
 
 Done when the creator has all of it.
+
+### 12. Retro
+
+Run the retro as `agents/retro.md` in the tool's repo says, with this skill's name, where the run shows (the repo URL, or the folder if it wasn't published), and your run notes.
+
+Done when the retro has reported its verdict.

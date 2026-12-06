@@ -3,8 +3,9 @@ skill: world-new
 files: [tests/fixtures/seeds/fog-treaty-seed.md]
 creator: |
   You explored this world earlier: your seed doc is fog-treaty-seed.md in the current folder, and you
-  want the world built from it. Everything in it is still what you want; confirm it when the agent
-  offers it. What the seed doc leaves open: the audience is adult readers, and you're happy with the
+  want the world built from it. Everything in it is still what you want, its draft purpose included
+  (its media, rating, touchstones and scope): confirm it when the agent offers it. You want the world
+  published as a private repo. What the seed doc leaves open: the audience is adult readers, and you're happy with the
   default gap priority rule. You'll make images manually.
   About the seed's open questions: the novel opens on the treaty's tenth anniversary, so who signed the
   treaty decides the first act. What the fog takes from people is a curiosity for later; it doesn't

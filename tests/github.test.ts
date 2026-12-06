@@ -393,4 +393,37 @@ describe.skipIf(!enabled)("on GitHub, with a sandbox repo", () => {
       expect.objectContaining({ code: "labels-unreadable", fix: expect.stringContaining("gh repo view") }),
     ]);
   }, 60_000);
+
+  // Last: it pushes to the sandbox from another clone, so the world falls behind its remote.
+  it("world-retro-pr opens a PR on a retro/ branch, leaving the default branch alone", () => {
+    const tool = join(tempDir(), "tool");
+    execFileSync("git", ["clone", "-q", `https://github.com/${repo}.git`, tool]);
+    mkdirSync(join(tool, "skills", "world-new"), { recursive: true });
+    writeFileSync(join(tool, "skills", "world-new", "SKILL.md"), "# world-new\n\n### 5. Choose the generation mode\n\nAsk.\n");
+    git(tool, "add", "-A");
+    git(tool, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "Add a skill");
+    git(tool, "push", "-q");
+    const head = git(tool, "rev-parse", "HEAD");
+
+    const proposal = join(tempDir(), "proposal.yaml");
+    writeFileSync(proposal, JSON.stringify({
+      skill: "world-new",
+      reason: "The creator asked where their API key is kept, and the skill doesn't say.",
+      run: "world-new run of 2026-12-05",
+      edits: [{ file: "skills/world-new/SKILL.md", old: "Ask.", new: "Ask. The key is never stored in the world repo." }],
+    }));
+    const env = { ...process.env, WORLD_TOOL_REPO: repo, WORLD_RETRO_DRY_RUN: "" };
+    const result = run("world-retro-pr", [proposal, "--json"], env);
+    expect(result.stderr).toBe("");
+    const { url, branch } = JSON.parse(result.stdout);
+    expect(branch).toMatch(/^retro\/world-new-/);
+    const pr = JSON.parse(gh("pr", "view", url, "--json", "headRefName,baseRefName,body,files,state"));
+    expect(pr).toMatchObject({ headRefName: branch, state: "OPEN" });
+    expect(pr.files.map((f: { path: string }) => f.path)).toEqual(["skills/world-new/SKILL.md"]);
+    expect(pr.body).toContain("API key");
+    expect(pr.body).toContain("world-new run of 2026-12-05");
+    const defaultBranch = gh("repo", "view", repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name");
+    expect(pr.baseRefName).toBe(defaultBranch);
+    expect(gh("api", `repos/${repo}/commits/${defaultBranch}`, "--jq", ".sha")).toBe(head);
+  }, 120_000);
 });

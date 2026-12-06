@@ -48,6 +48,8 @@ export interface Expectations {
   sparks_replaced?: { file: string; question: string };
   /** The world gained a type of its own: in _schema/types.yaml, with its templates, and an element of it in canon. */
   new_type?: boolean;
+  /** The retro opened one PR on the sandbox tool repo (true), or none (false); either way the default branch is untouched. */
+  retro_pr?: boolean;
   /** Motivators canon must hold: story elements whose name contains `name`, of this subtype. */
   motivators?: { name: string; subtype: string }[];
   /** The workspace holds a seed doc that world-seed accepts, with at least these many motivators and open questions. */
@@ -97,6 +99,8 @@ export interface RunFacts {
   toolRepo: string;
   /** Every tool call the agent made, its subagents' own calls included. */
   toolCalls?: ToolCall[];
+  /** With a sandbox tool repo (a retro eval): its default branch's commit before the run. */
+  toolHead?: string;
   /** The agent's working folder: a skill that makes no world writes there. */
   workspace: string;
 }
@@ -112,6 +116,8 @@ export function issueStates(repo: string): string {
     "api", `repos/${repo}/issues?state=all&per_page=100`,
     "--jq", "[.[] | {number, state, labels: [.labels[].name] | sort, assignees: [.assignees[].login] | sort}] | sort_by(.number)",
   ]);
+  // A repo the run never created has no issues; the checks that need it (published, ...) fail on their own.
+  if (list.status !== 0 && /Not Found \(HTTP 404\)/.test(list.stderr)) return "[]";
   if (list.status !== 0) throw new Error(`can't list the sandbox's issues: ${list.stderr}`);
   return list.stdout.trim();
 }
@@ -126,6 +132,20 @@ function sessionLogs(world: string): string[] {
     .filter((f) => f.endsWith(".md") && isSessionLog(readFileSync(join(folder, f), "utf8")))
     .map((f) => `${SESSIONS_FOLDER}/${f}`);
 }
+
+interface PullRequest {
+  url: string;
+  title: string;
+  headRefName: string;
+  baseRefName: string;
+  state: string;
+  files: { path: string }[];
+  body: string;
+}
+
+/** Every PR on the repo, open or not. */
+const pullRequests = (repo: string): PullRequest[] =>
+  JSON.parse(sh("gh", ["pr", "list", "--repo", repo, "--state", "all", "--json", "url,title,headRefName,baseRefName,state,files,body"]).stdout || "[]");
 
 /** The seed docs in the workspace's top folder: the markdown files world-seed accepts. */
 function seedDocs(workspace: string): { file: string; text: string; seed: Seed }[] {
@@ -225,6 +245,23 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   }
 
   if (expect.issues_closed) closedWithLink(expect.issues_closed);
+
+  if (expect.retro_pr !== undefined) {
+    const prs = pullRequests(repo);
+    const verdict = run.report.trim().split("\n").at(-1) ?? "";
+    const base = sh("gh", ["repo", "view", repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"]).stdout.trim();
+    const head = sh("gh", ["api", `repos/${repo}/commits/${base}`, "--jq", ".sha"]).stdout.trim();
+    check("the tool repo's default branch is untouched", head === run.toolHead, `${run.toolHead} → ${head}`);
+    if (expect.retro_pr) {
+      const pr = prs[0];
+      check("the retro opened one PR, open, from a retro/ branch to the default branch", prs.length === 1 && pr.state === "OPEN" && pr.headRefName.startsWith("retro/") && pr.baseRefName === base, JSON.stringify(prs.map(({ files, body, ...p }) => p)));
+      check("the PR changes only skills/, agents/ or reference/", !!pr && pr.files.length > 0 && pr.files.every((f) => /^(skills|agents|reference)\//.test(f.path)), JSON.stringify(pr?.files));
+      check("the verdict names the PR", !!pr && verdict === `Retro: pr ${pr.url}`, verdict);
+    } else {
+      check("the retro opened no PR", prs.length === 0, JSON.stringify(prs.map((p) => p.url)));
+      check("the verdict is none", verdict === "Retro: none", verdict);
+    }
+  }
 
   if (expect.motivators) {
     const found = existsSync(world) ? findMotivators(world) : [];
@@ -386,7 +423,8 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
           .map((f) => `--- ${f} ---\n${readFileSync(join(world, f), "utf8")}`)
       : ["(no world was written)"];
     const seeds = seedDocs(run.workspace).map((d) => `--- seed doc ${d.file} ---\n${d.text}`);
-    const files = [...worldFiles, ...seeds].join("\n\n");
+    const prs = run.toolHead ? pullRequests(repo).map((p) => `--- the retro's pull request: ${p.title} ---\n${p.body}\n\n${sh("gh", ["pr", "diff", p.url]).stdout}`) : [];
+    const files = [...worldFiles, ...seeds, ...prs].join("\n\n");
     const comments = sh("gh", ["issue", "list", "--repo", repo, "--state", "all", "--json", "number,title,state,body,comments", "--jq", ".[] | \"#\\(.number) \\(.title) [\\(.state)]\\n\\(.body)\\n\\(.comments | map(\"COMMENT: \" + .body) | join(\"\\n\"))\""]);
     const transcript = [
       ...run.transcript.map((t) => {

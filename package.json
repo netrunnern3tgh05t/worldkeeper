@@ -19,10 +19,14 @@
     "world-gap": "dist/cli/world-gap.js",
     "world-session-start": "dist/cli/world-session-start.js",
     "world-agenda": "dist/cli/world-agenda.js",
-    "world-seed": "dist/cli/world-seed.js"
+    "world-seed": "dist/cli/world-seed.js",
+    "world-retro-pr": "dist/cli/world-retro-pr.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "skills",
+    "agents",
+    "reference"
   ],
   "engines": {
     "node": ">=20"
@@ -42,5 +46,6 @@
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "repository": "github:netrunnern3tgh05t/worldbuilding-tool"
 }

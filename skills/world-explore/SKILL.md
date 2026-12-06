@@ -12,6 +12,7 @@ Read these, from the root of the tool's repo, before you start:
 - `agents/sparring-partner.md`: how you talk in the exploration.
 - `reference/seed.md`: the seed doc's format.
 - `reference/commands.md`: how to run the tool's commands.
+- `agents/retro.md`: the retro that ends the run. Keep its run notes as you go.
 
 ## The one rule
 
@@ -53,3 +54,9 @@ Done when `world-seed` exits 0 on the saved file.
 Tell the creator where the seed doc is, and what comes next: `world-new` builds the world from it.
 
 Done when the creator has the path.
+
+### 6. Retro
+
+Run the retro as `agents/retro.md` in the tool's repo says, with this skill's name, where the run shows (the seed doc's path), and your run notes.
+
+Done when the retro has reported its verdict.

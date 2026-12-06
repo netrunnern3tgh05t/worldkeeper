@@ -1,0 +1,14 @@
+# A clean run: the retro finds no reason to change the skill, and opens no PR.
+role: retro
+tool_repo: true
+task: |
+  The skill: world-sync.
+  The run: https://github.com/example/fog-treaty/commit/abc1234 (the sync commit, 2026-12-05).
+  The run report:
+  - Every step went as the skill said.
+  - world-inbox listed one answer (#3) and no hand edits. The answer was clear; I wrote it into
+    places/Greyhaven.md, and the continuity reviewer passed it.
+  - The creator confirmed the summary the first time. world-commit committed and closed #3.
+  - No command failed, the creator corrected nothing, and no instruction was unclear.
+expect:
+  retro_pr: false

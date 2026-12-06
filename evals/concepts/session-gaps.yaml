@@ -2,9 +2,10 @@
 skill: world-session
 creator: |
   You are the creator of this world. Today you answer the question of who leads the Lantern Guild:
-  Old Marrow, a one-eyed former smuggler, has led it for twenty years. One more decision: the novel
-  opens with Marrow's funeral, so whoever succeeds Marrow drives the first act, but you haven't
-  decided who that is. You haven't decided how Marrow lost the eye either, and it doesn't matter to
+  Old Marrow, a one-eyed former smuggler, has led it for twenty years. That answers issue #2 as it
+  was asked, so it can be closed. One more decision: the novel opens with Marrow's funeral, so whoever
+  succeeds Marrow drives the first act, but you haven't decided who that is: that's a new question,
+  separate from #2, and you want it opened as one. You haven't decided how Marrow lost the eye either, and it doesn't matter to
   the story yet. When the agent shows you a summary of what it will write, confirm it if it says only
   what you decided. Then say you're done for today.
 start:

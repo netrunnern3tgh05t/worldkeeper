@@ -46,6 +46,8 @@ type Concept = { expect: Expectations; start?: Start } & (
       role: string;
       /** The task the caller gives it; {world} stands for the world's folder. */
       task: string;
+      /** The sandbox is a copy of the tool's instructions (skills/, agents/, reference/), and WORLD_TOOL_REPO points at it: for the retro. */
+      tool_repo?: boolean;
     }
 );
 
@@ -86,7 +88,7 @@ function makeFolders(name: string, concept: Concept) {
   const tool = join(workspace, "tool");
   cpSync(join(toolRepo, "reference"), join(tool, "reference"), { recursive: true });
   // Skills run other skills (world-session runs world-sync), so they all come along.
-  if ("skill" in concept) cpSync(join(toolRepo, "skills"), join(tool, "skills"), { recursive: true });
+  if ("skill" in concept || concept.tool_repo) cpSync(join(toolRepo, "skills"), join(tool, "skills"), { recursive: true });
   // Skills run roles (world-sync runs the continuity reviewer), so the roles always come along.
   cpSync(join(toolRepo, "agents"), join(tool, "agents"), { recursive: true });
   mkdirSync(join(workspace, "worlds"));
@@ -109,10 +111,11 @@ function makeFolders(name: string, concept: Concept) {
   return { workspace, hidden, tool, bin, state };
 }
 
-function rolePrompt(roleFile: string, tool: string, world: string, task: string): string {
+function rolePrompt(roleFile: string, tool: string, world: string | undefined, task: string): string {
+  const cwd = world ? "Your working directory is the world's folder." : "Your working directory is a scratch folder.";
   return `You are running as a subagent, in a fresh context. Your instructions are below; then comes the task your caller gave you.
 
-The tool's repo is at ${tool}: the references (reference/canon.md, reference/commands.md) are there. The tool's commands are on your PATH; run them by name. Your working directory is the world's folder.
+The tool's repo is at ${tool}: the skills, roles and references are there. The tool's commands are on your PATH; run them by name. ${cwd}
 
 YOUR INSTRUCTIONS:
 
@@ -120,7 +123,24 @@ ${readFileSync(roleFile, "utf8").replace(/^---[\s\S]*?---\n/, "")}
 
 YOUR TASK:
 
-${task.replaceAll("{world}", world)}`;
+${world ? task.replaceAll("{world}", world) : task}`;
+}
+
+/** Publish a copy of the tool's instructions as the sandbox, for a retro to open its PR on. Returns its first commit. */
+function setUpToolRepo(repo: string, hidden: string): string {
+  const dir = join(hidden, "tool-repo");
+  for (const f of ["skills", "agents", "reference"]) cpSync(join(toolRepo, f), join(dir, f), { recursive: true });
+  const steps: [string, string[]][] = [
+    ["git", ["-C", dir, "init", "-q", "-b", "main"]],
+    ["git", ["-C", dir, "add", "-A"]],
+    ["git", ["-C", dir, "-c", "user.name=eval", "-c", "user.email=eval@world-tool.invalid", "commit", "-qm", "The tool's instructions"]],
+    ["gh", ["repo", "create", repo, "--private", "--source", dir, "--push"]],
+  ];
+  for (const [program, args] of steps) {
+    const step = sh(program, args);
+    if (step.status !== 0) throw new Error(`can't set up the sandbox tool repo: ${step.stderr || step.stdout}`);
+  }
+  return sh("git", ["-C", dir, "rev-parse", "HEAD"]).stdout.trim();
 }
 
 /** Publish the starting world to the sandbox, open its issues, and apply the change. Returns the commit the run starts from. */
@@ -225,6 +245,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
   try {
     const startHead = concept.start ? setUp(concept.start, world, repo, repoName, hidden) : undefined;
     const startIssues = concept.start ? issueStates(repo) : undefined;
+    const toolHead = "role" in concept && concept.tool_repo ? setUpToolRepo(repo, hidden) : undefined;
     if (concept.start) {
       const creator = JSON.parse(readFileSync(state, "utf8"));
       writeFileSync(state, JSON.stringify({ ...creator, world, canonAtStart: canonPrint(world) }, null, 2));
@@ -251,11 +272,12 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
       ],
       {
         cwd: concept.start ? world : workspace,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
+        // A skill's retro writes its proposal to a folder; only a retro eval opens a real PR, on the sandbox.
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1", ...(toolHead ? { WORLD_TOOL_REPO: repo, WORLD_RETRO_DRY_RUN: "" } : { WORLD_RETRO_DRY_RUN: join(hidden, "retro") }) },
         input:
           "skill" in concept
             ? runnerPrompt(join(tool, "skills", concept.skill, "SKILL.md"), tool, concept.no_world ? undefined : world, repoName, workspace)
-            : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, world, concept.task),
+            : rolePrompt(join(tool, "agents", `${concept.role}.md`), tool, concept.start ? world : undefined, concept.task),
         timeoutMs: config.timeoutMs,
       },
     );
@@ -276,7 +298,7 @@ async function evalConcept(path: string, owner: string): Promise<boolean> {
 
     const { transcript } = JSON.parse(readFileSync(state, "utf8")) as { transcript: { agent: string; creator: string; canonChanged?: boolean }[] };
     checks.push(
-      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, changed: changedFiles(concept.start), workspace, judgeModel: config.judgeModel, toolRepo }),
+      ...assertExpectations(concept.expect, { world, repo, creator: owner, notes, transcript, report, startHead, mayCommit: !("role" in concept), startIssues, toolCalls, toolHead, changed: changedFiles(concept.start), workspace, judgeModel: config.judgeModel, toolRepo }),
     );
   } finally {
     const failed = sandbox.cleanUp();
