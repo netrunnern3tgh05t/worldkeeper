@@ -6,7 +6,7 @@ Instructions for any agent working in this repository (Claude Code reads this vi
 
 ### Issue tracker
 
-Issues live in GitHub Issues for netrunnern3tgh05t/worldbuilding-tool, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for netrunnern3tgh05t/worldkeeper, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

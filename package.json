@@ -1,8 +1,8 @@
 {
-  "name": "worldbuilding-tool",
+  "name": "worldkeeper",
   "version": "0.1.0",
   "description": "Agent tooling for building game, novel and TTRPG worlds into Obsidian world repos.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "bin": {
@@ -55,5 +55,5 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
-  "repository": "github:netrunnern3tgh05t/worldbuilding-tool"
+  "repository": "github:netrunnern3tgh05t/worldkeeper"
 }

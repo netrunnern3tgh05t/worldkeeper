@@ -1,6 +1,6 @@
-# worldbuilding-tool
+# worldkeeper
 
-_Working name._ Agent tooling for building game, novel and TTRPG worlds into Obsidian world repos.
+Keeps your world: agent skills and commands that build game, novel and TTRPG worlds into Obsidian world repos, with their canon, open questions, look and history kept on GitHub.
 
 Work in progress: see the spec in issue #1.
 
@@ -11,17 +11,17 @@ The tool has two parts: the commands (a Node package) and the skills (plain mark
 Install the commands, which builds them (`--allow-git=root` lets npm 12 and later install from GitHub; older npm ignores it):
 
 ```sh
-npm install -g --allow-git=root github:netrunnern3tgh05t/worldbuilding-tool
+npm install -g --allow-git=root github:netrunnern3tgh05t/worldkeeper
 ```
 
-**In Claude Code**, add the repo as a plugin marketplace and install the plugin; its skills then start when you ask to work on a world, or by name (`/worldbuilding-tool:world`):
+**In Claude Code**, add the repo as a plugin marketplace and install the plugin; its skills then start when you ask to work on a world, or by name (`/worldkeeper:world`):
 
 ```
-/plugin marketplace add netrunnern3tgh05t/worldbuilding-tool
-/plugin install worldbuilding-tool@worldbuilding-tool
+/plugin marketplace add netrunnern3tgh05t/worldkeeper
+/plugin install worldkeeper@worldkeeper
 ```
 
-**With any other agent**, point it at [`llms.txt`](llms.txt) (raw: `https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/llms.txt`): it lists every skill and role with its raw URL and purpose. The skills are plain markdown and need nothing Claude-only: where one starts a subagent, it says how to do the same work without one. `npm run llms` regenerates `llms.txt` after a skill or role changes, and the tests fail until it does.
+**With any other agent**, point it at [`llms.txt`](llms.txt) (raw: `https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/llms.txt`): it lists every skill and role with its raw URL and purpose. The skills are plain markdown and need nothing Claude-only: where one starts a subagent, it says how to do the same work without one. `npm run llms` regenerates `llms.txt` after a skill or role changes, and the tests fail until it does.
 
 ## Start here
 
@@ -60,3 +60,7 @@ npm test              # builds, then runs every offline test
 npm run test:github   # GitHub tests against a throwaway sandbox repo (see docs/github.md)
 npm run eval -- evals/concepts/<concept>.yaml   # run a skill end to end (see evals/README.md)
 ```
+
+## License
+
+MIT: see [LICENSE](LICENSE).

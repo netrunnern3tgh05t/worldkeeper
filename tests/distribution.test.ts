@@ -14,7 +14,7 @@ describe("public distribution: the tool read from its raw GitHub URLs", () => {
 
   it("llms.txt lists every skill with its raw URL and its one-line purpose", () => {
     const text = llmsTxt(repoRoot);
-    expect(rawBase(repoRoot)).toBe("https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/");
+    expect(rawBase(repoRoot)).toBe("https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/");
     for (const skill of skills) expect(text).toMatch(new RegExp(`^- \\[${skill}\\]\\(${rawBase(repoRoot)}skills/${skill}/SKILL\\.md\\): \\S`, "m"));
     expect(text).toContain(`(${rawBase(repoRoot)}agents/retro.md)`);
   });

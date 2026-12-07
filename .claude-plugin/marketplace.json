@@ -1,11 +1,11 @@
 {
-  "name": "worldbuilding-tool",
+  "name": "worldkeeper",
   "owner": {
     "name": "netrunnern3tgh05t"
   },
   "plugins": [
     {
-      "name": "worldbuilding-tool",
+      "name": "worldkeeper",
       "source": "./",
       "description": "Build game, novel and TTRPG worlds into Obsidian world repos.",
       "author": {
@@ -13,5 +13,5 @@
       }
     }
   ],
-  "description": "Marketplace for the worldbuilding tool plugin."
+  "description": "Marketplace for the worldkeeper plugin."
 }

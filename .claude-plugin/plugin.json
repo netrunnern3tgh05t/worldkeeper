@@ -1,12 +1,12 @@
 {
-  "name": "worldbuilding-tool",
+  "name": "worldkeeper",
   "version": "0.1.0",
   "description": "Build game, novel and TTRPG worlds into Obsidian world repos: canon, gap tickets, and a visual style bible for downstream agents.",
   "author": {
     "name": "netrunnern3tgh05t"
   },
-  "homepage": "https://github.com/netrunnern3tgh05t/worldbuilding-tool",
-  "repository": "https://github.com/netrunnern3tgh05t/worldbuilding-tool",
+  "homepage": "https://github.com/netrunnern3tgh05t/worldkeeper",
+  "repository": "https://github.com/netrunnern3tgh05t/worldkeeper",
   "keywords": [
     "worldbuilding",
     "obsidian",
@@ -14,5 +14,6 @@
     "novel",
     "game",
     "canon"
-  ]
+  ],
+  "license": "MIT"
 }

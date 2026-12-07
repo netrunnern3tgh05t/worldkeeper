@@ -1,39 +1,39 @@
-# worldbuilding-tool
+# worldkeeper
 
 > Agent tooling for building game, novel and TTRPG worlds into Obsidian world repos. Skills are plain markdown any agent can follow; the tool's commands do the deterministic work.
 
 How to use it:
 
-- Install the commands as the README's Install section says (https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/README.md).
+- Install the commands as the README's Install section says (https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/README.md).
 - Start with the `world` skill: it finds where the creator's world stands and runs the right skill next.
-- A path a skill names, such as `agents/retro.md` or `reference/canon.md`, is relative to the repo's root: read it at https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/<path>.
+- A path a skill names, such as `agents/retro.md` or `reference/canon.md`, is relative to the repo's root: read it at https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/<path>.
 - A skill that starts a subagent says what to do without one: follow the role's file yourself, in the same run.
 
 ## Skills
 
-- [world](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world/SKILL.md): The worldbuilding tool's starting point. Finds where the creator's world stands and runs the right skill next, one at a time: explore an idea, create the world, sync answers from GitHub, develop it in a live session, or build its look.
-- [medium-visual](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/medium-visual/SKILL.md): Build a world's visual style bible from its canon and the creator's reference images, or iterate one piece (concept art, or a sketch, illustration, icon or 3D form from it) into a locked reference.
-- [world-check](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world-check/SKILL.md): Validate a world repo and report its problems.
-- [world-explore](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world-explore/SKILL.md): Explore a fragment of an idea for a world with the creator, before any world repo exists, until the concept holds together; ends with a seed doc for world-new.
-- [world-new](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world-new/SKILL.md): Create a new world repo from scratch or from a world-explore seed doc.
-- [world-session](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world-session/SKILL.md): Run a live creative session on a world: talk ideas through with the creator, then write what they decided into canon, reviewed and committed.
-- [world-sync](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/skills/world-sync/SKILL.md): Write the creator's answers from GitHub issues, and their hand edits, into a world's canon, reviewed and committed.
+- [world](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world/SKILL.md): Worldkeeper's starting point. Finds where the creator's world stands and runs the right skill next, one at a time: explore an idea, create the world, sync answers from GitHub, develop it in a live session, or build its look.
+- [medium-visual](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/medium-visual/SKILL.md): Build a world's visual style bible from its canon and the creator's reference images, or iterate one piece (concept art, or a sketch, illustration, icon or 3D form from it) into a locked reference.
+- [world-check](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world-check/SKILL.md): Validate a world repo and report its problems.
+- [world-explore](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world-explore/SKILL.md): Explore a fragment of an idea for a world with the creator, before any world repo exists, until the concept holds together; ends with a seed doc for world-new.
+- [world-new](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world-new/SKILL.md): Create a new world repo from scratch or from a world-explore seed doc.
+- [world-session](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world-session/SKILL.md): Run a live creative session on a world: talk ideas through with the creator, then write what they decided into canon, reviewed and committed.
+- [world-sync](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/skills/world-sync/SKILL.md): Write the creator's answers from GitHub issues, and their hand edits, into a world's canon, reviewed and committed.
 
 ## Roles
 
 Run by the skills, each in a fresh context where the agent can start a subagent.
 
-- [continuity-reviewer](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/agents/continuity-reviewer.md): Reviews an uncommitted write to a world's canon, in a fresh context. Run after every sync or session write, before committing.
-- [retro](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/agents/retro.md): Runs at the end of every skill run. Reviews what went wrong or was awkward, and proposes skill changes as a PR on the tool repo when the skill's own text caused the friction.
-- [scribe](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/agents/scribe.md): Keeps a world-session's log and draft change list, presents the end-of-session summary, and writes the confirmed changes into canon.
-- [sparring-partner](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/agents/sparring-partner.md): The creative voice of a world-session or a world-explore. Pitches ideas, pushes back once with a reason and an alternative, and accepts the creator's call.
+- [continuity-reviewer](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/agents/continuity-reviewer.md): Reviews an uncommitted write to a world's canon, in a fresh context. Run after every sync or session write, before committing.
+- [retro](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/agents/retro.md): Runs at the end of every skill run. Reviews what went wrong or was awkward, and proposes skill changes as a PR on the tool repo when the skill's own text caused the friction.
+- [scribe](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/agents/scribe.md): Keeps a world-session's log and draft change list, presents the end-of-session summary, and writes the confirmed changes into canon.
+- [sparring-partner](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/agents/sparring-partner.md): The creative voice of a world-session or a world-explore. Pitches ideas, pushes back once with a reason and an alternative, and accepts the creator's call.
 
 ## Reference
 
-- [reference/canon.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/reference/canon.md)
-- [reference/commands.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/reference/commands.md)
-- [reference/gaps.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/reference/gaps.md)
-- [reference/seed.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/reference/seed.md)
-- [reference/visual.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/reference/visual.md)
-- [docs/world-check.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/docs/world-check.md)
-- [docs/github.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldbuilding-tool/main/docs/github.md)
+- [reference/canon.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/reference/canon.md)
+- [reference/commands.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/reference/commands.md)
+- [reference/gaps.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/reference/gaps.md)
+- [reference/seed.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/reference/seed.md)
+- [reference/visual.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/reference/visual.md)
+- [docs/world-check.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/docs/world-check.md)
+- [docs/github.md](https://raw.githubusercontent.com/netrunnern3tgh05t/worldkeeper/main/docs/github.md)

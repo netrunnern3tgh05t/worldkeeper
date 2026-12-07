@@ -1,6 +1,6 @@
 ---
 name: world
-description: "The worldbuilding tool's starting point. Finds where the creator's world stands and runs the right skill next, one at a time: explore an idea, create the world, sync answers from GitHub, develop it in a live session, or build its look. Use when the creator wants to work on their world without naming a skill, or says start, continue or what's next."
+description: "Worldkeeper's starting point. Finds where the creator's world stands and runs the right skill next, one at a time: explore an idea, create the world, sync answers from GitHub, develop it in a live session, or build its look. Use when the creator wants to work on their world without naming a skill, or says start, continue or what's next."
 ---
 
 # world: the guided workflow
