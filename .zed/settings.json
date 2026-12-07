@@ -1,0 +1,9 @@
+{
+  "tab_size": 2,
+  "format_on_save": "off",
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/node_modules",
+    "**/dist"
+  ]
+}
