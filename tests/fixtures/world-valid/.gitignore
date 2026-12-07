@@ -1,4 +1,4 @@
 # Iteration scratch files from outside image generators.
 visual/iterations/
-# API keys.
+# Secrets: anything a creator's own tools keep beside the world.
 .env

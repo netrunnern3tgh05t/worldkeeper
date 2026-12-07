@@ -8,7 +8,7 @@ export const LFS_PATTERNS = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.glb", "*.g
 /** What a world repo must never commit, with why. */
 export const IGNORE_RULES: readonly { rule: string; why: string }[] = [
   { rule: "visual/iterations/", why: "Iteration scratch files from outside image generators." },
-  { rule: ".env", why: "API keys." },
+  { rule: ".env", why: "Secrets: anything a creator's own tools keep beside the world." },
 ];
 
 /** Obsidian's per-device state: ignored, but not required. */

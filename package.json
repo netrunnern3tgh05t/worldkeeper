@@ -24,7 +24,6 @@
     "world-prompt": "dist/cli/world-prompt.js",
     "world-generate": "dist/cli/world-generate.js",
     "world-lock": "dist/cli/world-lock.js",
-    "world-key": "dist/cli/world-key.js",
     "world-status": "dist/cli/world-status.js"
   },
   "files": [

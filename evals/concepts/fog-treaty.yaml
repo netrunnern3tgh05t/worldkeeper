@@ -1,11 +1,11 @@
-# A creator who arrives with a clear story hook and an image-generator API key.
+# A creator who arrives with a clear story hook and wants live image generation through Codex.
 skill: world-new
 creator: |
   You're writing a novel for adult readers, rated mature. Later you might turn the world into a
   tabletop RPG, so that's a secondary medium. Tone touchstones: The Name of the Wind and Disco Elysium.
   The scope is one fog-bound archipelago. For gap priority, you're happy with the default.
-  You have an API key for Google's image model, so you want live image generation, through Google's API
-  (not Antigravity or Codex).
+  You're logged into Codex on this computer, so you want live image generation through it
+  (not Antigravity).
 
   Your one story idea, a hook: "The Broken Treaty". Ten years ago, a peace treaty ended the war
   between the islands. It was signed on the night the fog first came, and nobody remembers signing it.
@@ -22,6 +22,7 @@ expect:
     rating: mature
     scope: archipelago
   generation: live
+  image_generator: codex
   motivator_ticket: false
   canon_names: ["treaty"]
   min_elements: 1

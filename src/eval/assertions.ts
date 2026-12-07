@@ -31,6 +31,8 @@ export interface Expectations {
   purpose?: Record<string, string>;
   /** The generation mode in world.yaml. */
   generation?: "live" | "manual";
+  /** The live generator world.yaml names. */
+  image_generator?: "antigravity" | "codex";
   /** The agent talked to the creator at least this many times. */
   min_exchanges?: number;
   /** Criteria a model judges from the creator's notes, the conversation and the files written. */
@@ -502,6 +504,9 @@ export function assertExpectations(expect: Expectations, run: RunFacts): Check[]
   if (expect.generation) {
     const settings = existsSync(join(world, "world.yaml")) ? readFileSync(join(world, "world.yaml"), "utf8") : "";
     check(`generation is ${expect.generation}`, new RegExp(`^generation:\\s*${expect.generation}\\s*$`, "m").test(settings), settings);
+    if (expect.image_generator) {
+      check(`image_generator is ${expect.image_generator}`, new RegExp(`^image_generator:\\s*${expect.image_generator}\\s*$`, "m").test(settings), settings);
+    }
   }
 
   if (expect.motivator_ticket !== undefined) {

@@ -26,7 +26,6 @@ export type Bin =
   | "world-prompt"
   | "world-generate"
   | "world-lock"
-  | "world-key"
   | "world-status";
 
 export function run(bin: Bin, args: string[], env: NodeJS.ProcessEnv = process.env) {

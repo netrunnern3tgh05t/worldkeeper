@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 import { generatorFor, manualGenerator, nextRound, saveRequest } from "../generator.js";
 import { derivedSource, lockedReferences } from "../locked-reference.js";
 import { formatProblem } from "../problems.js";
-import { apiUrlProblem } from "../google-image.js";
 import { readSettings } from "../settings.js";
 import { HUB_FORM, IMAGE_FILE, STYLE_BIBLE, assemblePrompt, blockName, sameName, usableStyleBible } from "../visual.js";
 import { parseArgs, requireDirectory, usageError } from "./args.js";
@@ -18,8 +17,8 @@ const spec = {
     "Manual mode prints the prompt to run and where to drop the images.\n" +
     `A derived form (any form but ${HUB_FORM}) starts from a locked concept art piece: name it with --from,\n` +
     "and its image goes in as a reference. --ref adds more reference images.\n" +
-    "Live, world.yaml's image_generator makes the images: antigravity or codex (the CLI the creator is logged into;\n" +
-    "a round takes minutes) or google (an API key, from world-key). When it can't, the round runs manually and says why.\n" +
+    "Live, world.yaml's image_generator makes the images: antigravity (the default) or codex, the CLI the creator is\n" +
+    "logged into; a round takes minutes. When it can't, the round runs manually and says why.\n" +
     "Exit 0: the round is started. Exit 1: no usable style bible or world.yaml, no such region, form or locked\n" +
     "concept art, or a reference that isn't an image. Exit 2: usage error.\n",
   flags: ["--json"],
@@ -40,8 +39,6 @@ const bible = usableStyleBible(worldDir);
 if ("reason" in bible) fail(bible.reason);
 const read = readSettings(worldDir);
 if ("problem" in read) fail(formatProblem(read.problem));
-const urlProblem = apiUrlProblem();
-if (urlProblem) fail(urlProblem);
 
 const blocks = (() => {
   try {
@@ -65,9 +62,8 @@ const prompt = blocks.map((b) => b.text).join("\n\n");
 const dir = resolve(nextRound(worldDir));
 const request = { prompt, references, dir };
 saveRequest(request);
-const chosen = generatorFor(worldDir, read.settings);
-let note = chosen.note;
-const result = await chosen.generator.generate(request).catch(async (error: Error) => {
+let note: string | undefined;
+const result = await generatorFor(read.settings).generate(request).catch(async (error: Error) => {
   // A live generator that fails (refused, offline) leaves the round to the creator, so the session goes on.
   note = `Live generation failed (${error.message}): running manually.`;
   return manualGenerator.generate(request);

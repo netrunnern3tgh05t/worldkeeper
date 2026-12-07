@@ -1,7 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { readApiKey } from "./api-key.js";
-import { googleGenerator } from "./google-image.js";
 import type { Settings } from "./settings.js";
 import { antigravityGenerator, codexGenerator } from "./subscription-image.js";
 import { ITERATIONS_FOLDER } from "./visual.js";
@@ -54,20 +52,12 @@ export const manualGenerator: Generator = {
   },
 };
 
-/** The generators that run on the creator's own login, by world.yaml's image_generator. */
-const SUBSCRIPTION_GENERATORS = { antigravity: antigravityGenerator, codex: codexGenerator };
+/** The live generators, by world.yaml's image_generator: each runs on the creator's own login. */
+const LIVE_GENERATORS = { antigravity: antigravityGenerator, codex: codexGenerator };
 
-/**
- * The world's generator: manual, or live through the one world.yaml names. Antigravity and Codex run on the
- * creator's own login; Google needs the world's API key, and a Google world without one runs manually, saying so.
- */
-export function generatorFor(worldDir: string, settings: Settings): { generator: Generator; note?: string } {
-  if (settings.generation === "manual") return { generator: manualGenerator };
-  if (settings.imageGenerator !== "google") return { generator: SUBSCRIPTION_GENERATORS[settings.imageGenerator] };
-  const key = readApiKey(worldDir);
-  return key
-    ? { generator: googleGenerator(key, settings.imageModel) }
-    : { generator: manualGenerator, note: "This world is set to live generation, but it has no API key yet: running manually. The creator adds one by running world-key in their own terminal." };
+/** The world's generator: manual, or live through the CLI world.yaml names. */
+export function generatorFor(settings: Settings): Generator {
+  return settings.generation === "manual" ? manualGenerator : LIVE_GENERATORS[settings.imageGenerator];
 }
 
 /** A round's folder name in visual/iterations/: round-<n>. */

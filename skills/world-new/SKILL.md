@@ -66,12 +66,9 @@ Ask how they will make images for this world:
 - **live**: the tool calls an image generator during visual sessions.
 - **manual**: they run prompts in their own generator and bring results back. This always works, and it is the default.
 
-For live, ask which generator:
+For live, ask which generator: **antigravity** or **codex**, the Antigravity or Codex CLI they're already logged into on this computer, on their Google or ChatGPT subscription. There's nothing else to set up, and no API key.
 
-- **antigravity** or **codex**: the Antigravity or Codex CLI they're already logged into on this computer, on their Google or ChatGPT subscription. Nothing else to set up.
-- **google**: Google's image API. It needs a Google Gemini API key on a paid plan (the free tier makes no images), which the creator adds themselves, whenever they like, by running `world-key <folder>` in a terminal window of their own (not through you or any agent's shell, which can't hide what they type): it asks for the key without showing it, checks it, and keeps it in the world's `.env`, which git ignores, so it never reaches the repo or its collaborators. The key never goes through the chat. Until there is one, live sessions run manually.
-
-Write their choice in `world.yaml`: `generation: manual`, or `generation: live` with `image_generator: antigravity`, `codex` or `google`.
+Write their choice in `world.yaml`: `generation: manual`, or `generation: live` with `image_generator: antigravity` or `codex`.
 
 ### 6. Find the motivators
 

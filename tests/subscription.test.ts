@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixture, repoRoot, tempDir, worldWith } from "./helpers.js";
@@ -69,7 +69,7 @@ function generate(dir: string, env: NodeJS.ProcessEnv, extra: string[] = []) {
   return { status: result.status, out: JSON.parse(result.stdout || "{}"), stdout: result.stdout, stderr: result.stderr };
 }
 
-const call = (home: string) => JSON.parse(readFileSync(join(home, "call.json"), "utf8")) as { args: string[]; stdin: string; cwd: string };
+const call = (home: string) => JSON.parse(readFileSync(join(home, "call.json"), "utf8")) as { kind: string; args: string[]; stdin: string; cwd: string };
 
 describe("world-generate, live through Codex (the creator's ChatGPT subscription)", () => {
   it("runs codex read-only in the round's folder, with the prompt and the references, and saves the image it made in the round", () => {
@@ -148,21 +148,27 @@ describe("world-generate, when a subscription generator hangs", () => {
 });
 
 describe("world.yaml's image_generator", () => {
-  it("must name a generator the tool has", () => {
+  it.each(["midjourney", "google"])("must name a generator the tool has (%s isn't one)", (generator) => {
     const dir = worldWith("visual-valid");
-    writeFileSync(join(dir, "world.yaml"), "generation: live\nimage_generator: midjourney\n");
+    writeFileSync(join(dir, "world.yaml"), `generation: live\nimage_generator: ${generator}\n`);
     const result = spawnSync(process.execPath, [join(repoRoot, "dist", "cli", "world-check.js"), dir, "--json"], { encoding: "utf8" });
     expect(result.status).toBe(1);
-    expect(JSON.parse(result.stdout).problems).toContainEqual(expect.objectContaining({ code: "settings-invalid", field: "image_generator" }));
+    expect(JSON.parse(result.stdout).problems).toContainEqual(expect.objectContaining({ code: "settings-invalid", field: "image_generator", message: expect.stringContaining("antigravity or codex") }));
   });
 
-  it("left out, a live world uses Google, as before: with no key it says so and runs manually", () => {
-    const { env } = machine();
+  it("says, for google, that its API route is gone and Antigravity replaces it", () => {
+    const dir = worldWith("visual-valid");
+    writeFileSync(join(dir, "world.yaml"), "generation: live\nimage_generator: google\n");
+    const result = spawnSync(process.execPath, [join(repoRoot, "dist", "cli", "world-check.js"), dir, "--json"], { encoding: "utf8" });
+    expect(JSON.parse(result.stdout).problems[0].message).toMatch(/API route was removed.*antigravity/s);
+  });
+
+  it("left out, a live world uses Antigravity", () => {
+    const { home, env } = machine();
     const dir = worldWith("visual-valid");
     writeFileSync(join(dir, "world.yaml"), "generation: live\n");
     const result = generate(dir, env);
-    expect(result.out.mode).toBe("manual");
-    expect(result.out.note).toMatch(/no API key/);
-    expect(existsSync(join(env.HOME!, "call.json"))).toBe(false);
+    expect(result.out.mode).toBe("live");
+    expect(call(home).kind).toBe("agy");
   });
 });

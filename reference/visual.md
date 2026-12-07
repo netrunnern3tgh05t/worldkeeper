@@ -104,10 +104,9 @@ region: The Fog Isles
 
 - `manual`: the creator runs the prompt in their own generator and drops the images they like into the round's folder. `world-generate` saves the request there (`prompt.txt`, and the reference images in `references/`) and prints the prompt, the reference images and the folder.
 - `live`: `world.yaml`'s `image_generator` picks who makes the images, and they're saved in the round's folder as `image-1.png` (or `.jpg`) and so on:
-  - `antigravity` or `codex`: the Antigravity or Codex CLI the creator is logged into (`agy` or `codex` on the PATH), on their own subscription. The CLI gets the prompt and the reference images, and may only read: it runs no command and writes no file (Codex in its read-only sandbox; Antigravity sandboxed, with every other permission denied). It makes one image with its own image tool, and the tool copies it into the round. A round takes a few minutes.
-  - `google` (also when `image_generator` is left out): Google's Gemini image model (`world.yaml`'s `image_model`, or `gemini-3.1-flash-image` by default). It needs the creator's API key, on a paid plan, which they add by running `world-key` themselves; never ask for it in the chat.
+  - `antigravity` (also when `image_generator` is left out) or `codex`: the Antigravity or Codex CLI the creator is logged into (`agy` or `codex` on the PATH), on their own subscription. The CLI gets the prompt and the reference images, and may only read: it runs no command and writes no file (Codex in its read-only sandbox; Antigravity sandboxed, with every other permission denied). It makes one image with its own image tool, and the tool copies it into the round. A round takes a few minutes.
 
-  When the generator can't make the image (no key, the CLI missing or logged out, a refusal, out of quota, or no image after 9 minutes), `world-generate` says why and runs manually.
+  When the generator can't make the image (the CLI missing or logged out, a refusal, out of quota, or no image after 9 minutes), `world-generate` says why and runs manually.
 
 The interface is `Generator` in the tool's `src/generator.ts`: one call, `generate({ prompt, references, dir })`, returning the images made (live) or what the creator does instead (manual).
 

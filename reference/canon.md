@@ -9,7 +9,7 @@ The schema is defined once, in `src/schema.ts`. The scaffolder generates the Tem
 ## World files
 
 - `PURPOSE.md`: what the world is for. Its frontmatter fields are listed in `docs/world-check.md`.
-- `world.yaml`: the tool's settings for the world. `generation: live` means the tool calls an image generator, the one `image_generator` names (`antigravity`, `codex` or `google`); `generation: manual` (the default) means the creator runs prompts by hand.
+- `world.yaml`: the tool's settings for the world. `generation: live` means the tool calls an image generator, the one `image_generator` names (`antigravity`, the default, or `codex`: the CLI the creator is logged into, with no API key); `generation: manual` (the default) means the creator runs prompts by hand.
 - `AGENTS.md`: the rules for agents that make content from the world, written by `world-agents`. Don't edit it by hand.
 
 ## Only confirmed material

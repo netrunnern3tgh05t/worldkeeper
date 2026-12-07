@@ -103,7 +103,7 @@ The skills' labels so far. Later skills add theirs to `WORLD_LABELS` in `src/git
 `world-scaffold` writes `.gitattributes` and `.gitignore`, and `world-check` reports when they lose a rule:
 
 - LFS tracks `*.png`, `*.jpg`, `*.jpeg`, `*.webp`, `*.glb`, `*.gltf`, `*.obj`, `*.fbx` and `*.blend`. Missing tracking is `lfs-missing-tracking`.
-- Git ignores `visual/iterations/` (scratch files from outside image generators) and `.env` (API keys). A missing rule is `ignore-missing-rule`. Obsidian's per-device workspace files are ignored too, but not required.
+- Git ignores `visual/iterations/` (scratch files from outside image generators) and `.env` (secrets: anything a creator's own tools keep beside the world). A missing rule is `ignore-missing-rule`. Obsidian's per-device workspace files are ignored too, but not required.
 
 ## Testing against GitHub
 
